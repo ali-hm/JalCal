@@ -436,6 +436,18 @@ assertEq(isValidGregorianDate(2025, 0, 1), false, 'invalid G month 0');
 assertThrowsRange(() => isJalaaliLeap(-62), 'isJalaaliLeap(-62) throws RangeError');
 assertThrowsRange(() => isJalaaliLeap(3178), 'isJalaaliLeap(3178) throws RangeError');
 assertThrowsRange(() => jalaaliToGregorian(3178, 1, 1), 'jalaaliToGregorian(3178) throws RangeError');
+assertThrowsRange(() => jalaaliToGregorian(1404, 12, 30, { strict: true }), 'strict invalid Jalaali throws RangeError');
+assertThrowsRange(() => gregorianToJalaali(2025, 2, 29, { strict: true }), 'strict invalid Gregorian throws RangeError');
+
+// Formatting, parsing, and JS Date adapters
+assertEq(formatJalaali(1404, 1, 5), '1404-01-05', 'formatJalaali default');
+assertEq(formatJalaali(1404, 5, 6, 'dddd D MMMM YYYY', { locale: 'en' }), 'Monday 6 Mordad 1404', 'formatJalaali EN Mordad/Monday');
+assertEq(formatJalaali(1404, 1, 1, 'dddd D MMMM YYYY [12]', { locale: 'fa', persianDigits: true }), 'جمعه ۱ فروردین ۱۴۰۴ 12', 'formatJalaali FA + Persian digits');
+assertEq(formatGregorian(2025, 12, 1, 'dddd D MMMM YYYY', { locale: 'en' }), 'Monday 1 December 2025', 'formatGregorian EN');
+assertEq(parseJalaali('۱۴۰۴/۰۱/۰۵'), [1404, 1, 5], 'parseJalaali Persian digits');
+assertEq(parseJalaali('1404-12-30'), null, 'parseJalaali invalid Esfand 30');
+assertEq(fromDate(toDate(1403, 12, 30, true), true), [1403, 12, 30], 'toDate/fromDate UTC round-trip');
+assertEq(fromDate(toDate(1, 1, 1, true), true), [1, 1, 1], 'toDate/fromDate epoch UTC round-trip');
 
 // ---------- summary ----------
 const elapsedMs = Date.now() - SUITE_START;

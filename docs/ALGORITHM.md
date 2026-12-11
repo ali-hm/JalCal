@@ -54,17 +54,18 @@ All **71 leap years** in the University of Tehran table (with **5-year leap tran
 
 ## 5. Mathematical Specification (`jalcal.js`)
 
-### 5.1 Year Metadata (`jalCalInfo(jy)`)
+### 5.1 Year Metadata (`jalaaliLeapCount(jy)` & `isJalaaliLeap(jy)`)
 
-Supported range: `jy ∈ [-61, 3177]`. Break table:
+Supported range: `jy ∈ [-61, 3177]`. Break table and precomputed cumulative leap counts:
 
 ```js
-J_BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178]
+J_BREAKS      = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178]
+J_BREAK_LEAPJ = [-14, 3, 10,  49, 104, 167, 184, 199,  270,  287,  294,  397,  500,  509,  532,  549,  564,  581,  596,  771]
 ```
 
+0. **Modern Fast-Path (`1210..1634` SH / `1831..2255` AD)**: Since `J_BREAKS` has no break between `1210` and `1635` (`baseLeapJ = 294`), calls in `1210..1634` skip the break-table scan completely and compute `leapJ` and `isLeap` directly in scalar arithmetic with zero object allocation.
 1. Corresponding base Gregorian year: `gy = jy + 621`.
-2. Accumulate Jalali leap years from `jp = -61` (`leapJ = -14`) through each break interval `jump = jm - jp` while `jy >= jm`:
-   $$\Delta\text{leapJ} = 8 \left\lfloor \frac{\text{jump}}{33} \right\rfloor_{\text{trunc}} + \left\lfloor \frac{\text{jump} \bmod 33}{4} \right\rfloor_{\text{trunc}}$$
+2. For years outside `1210..1634`, locate the active break interval `[J_BREAKS[i-1], J_BREAKS[i])` using precomputed `J_BREAK_LEAPJ[i-1]` (no divisions inside the scan loop).
 3. For remainder `n = jy - jp` inside the active break segment:
    $$\text{leapJ} \mathrel{+}= 8 \left\lfloor \frac{n}{33} \right\rfloor_{\text{trunc}} + \left\lfloor \frac{(n \bmod 33) + 3}{4} \right\rfloor_{\text{trunc}}$$
    with `+1` adjustment when `(jump % 33) === 4 && (jump - n) === 4`.
@@ -82,11 +83,11 @@ J_BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2
   - In `gy = jy + 621`, `March 1` is Gregorian day-of-year `(gYearLen - 305)` where `gYearLen = isGregorianLeap(gy) ? 366 : 365`.
   - Target Gregorian day-of-year relative to `gy`:
     $$\text{gDOY} = (\text{gYearLen} - 306) + \text{march} + \text{jDOY} - 1$$
-  - If `gDOY <= gYearLen`, map `(gy, gDOY)` to `(gy, gm, gd)`; otherwise roll over to `(gy + 1, gDOY - gYearLen)`.
+  - If `gDOY <= gYearLen`, map `(gy, gDOY)` to `(gy, gm, gd)`; otherwise roll over to `(gy + 1, gDOY - gYearLen)` using a branchless O(1) day-of-year formula (`m = trunc(((gDOY - leap - 60) * 5 + 2) / 153) + 2` for March–December).
 
 - **Gregorian → Jalali (`gregorianToJalaali(gy, gm, gd)`)**:
-  - Compute `gDOY` via static cumulative month offsets `G_MONTH_OFFSETS` + leap adjustment for `gm > 2`.
-  - Compare `gDOY` against `gregorianNewYearDayOfYear(gy - 621, gy) = (isGregorianLeap(gy) ? 60 : 59) + march(gy - 621)`:
+  - When `gm < 3` (January–February), the date always precedes Nowruz, so the algorithm skips computing `nwdCurr` and resolves directly from `jy = gy - 622` and `prevG = gy - 1`.
+  - Otherwise, compute `gDOY` via static cumulative month offsets `G_MONTH_OFFSETS` + leap adjustment and compare against `gregorianNewYearDayOfYear(gy - 621, gy) = (isGregorianLeap(gy) ? 60 : 59) + march(gy - 621)`:
     - If `gDOY >= nwdCurr`: `jy = gy - 621`, `jDOY = gDOY - nwdCurr + 1`.
     - Otherwise: `jy = gy - 622`, `jDOY = (prevGYearLen - nwdPrev + 1) + gDOY`.
   - (At the upper boundary `gy - 621 === 3178`, `nwdCurr` is derived directly from `3177` without querying `3178` so all days through `3177-12-29` = `3799-03-19` convert cleanly.)
@@ -101,7 +102,7 @@ J_BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2
 
 ---
 
-## 6. Verification Scope (`test2.js`)
+## 6. Verification Scope (`test/jalcal.test.js` & `test2.js`)
 
 - **UT Official Table (`1206..1498` SH)**: All 293 years verified for leap status and Esfand day count.
 - **ICU Cross-Check (`1206..1498` SH)**: All **107,016 days** verified against `Intl.DateTimeFormat('en-US-u-ca-persian')` (`0` differences).

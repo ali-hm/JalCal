@@ -12,7 +12,7 @@ Canonical project memory lives under `docs/memory/` (lowercase `docs/`):
 - `docs/ALGORITHM.md` — Mathematical specification, University of Tehran (`calendar.ut.ac.ir`) & Borkowski (1996) references, and official `1206..1498` SH leap table.
 - `docs/CHANGELOG.md` — Calendar-based changelog (`## [YYYY-MM]`).
 
-Core source and test entry points: `jalcal.js` (single-file universal library), `test/jalcal.test.js` (`node --test` automated suite), `test2.js` (standalone exhaustive suite), `test1.js` (manual console check), `index.html` (browser harness), and `.github/workflows/test.yml` (CI). Keep `jalcal.js` and the test suites as the runtime source of truth when docs conflict.
+Core source and test entry points: `jalcal.js` (single-file universal library), `jalcal.mjs` (native ESM), `jalcal.d.ts` (TypeScript types), `package.json`, `test/jalcal.test.js` (`node --test` / `npm test` automated suite), `test2.js` (standalone exhaustive suite), `test1.js` (manual console check), `index.html` (browser harness), and `.github/workflows/test.yml` (CI). Keep `jalcal.js`, `jalcal.mjs`, and the test suites as the runtime source of truth when docs conflict.
 
 
 ## 1. Repository-First Rule

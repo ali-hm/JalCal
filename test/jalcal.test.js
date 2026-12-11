@@ -8,7 +8,9 @@ const vm = require('node:vm');
 const { pathToFileURL } = require('node:url');
 
 const jalcalPath = path.resolve(__dirname, '..', 'jalcal.js');
+const jalcalMjsPath = path.resolve(__dirname, '..', 'jalcal.mjs');
 const jalcalSource = fs.readFileSync(jalcalPath, 'utf8');
+const jalcalMjsSource = fs.readFileSync(jalcalMjsPath, 'utf8');
 const JalCal = require(jalcalPath);
 
 const EXPECTED_EXPORTS = [
@@ -40,6 +42,11 @@ const EXPECTED_EXPORTS = [
   'diffGregorianDays',
   'isValidJalaaliDate',
   'isValidGregorianDate',
+  'formatJalaali',
+  'formatGregorian',
+  'parseJalaali',
+  'fromDate',
+  'toDate',
 ];
 
 const UT_LEAP_YEARS_1206_1498 = new Set([
@@ -75,6 +82,26 @@ test('single-file module loading across CommonJS, ESM, browser globals, and AMD'
     assert.equal(esm.isJalaaliLeap(1375), true);
     assert.equal(esm.isJalaliLeapYear(1403), true);
     assert.equal(esm.isValidJalaaliDate(1375, 12, 30), true);
+  });
+
+  await t.test('Native Node.js ESM import of jalcal.mjs exposes default, named exports, and exact core parity', async () => {
+    const marker = '// ---------- Exports ----------';
+    const jsIdx = jalcalSource.indexOf(marker);
+    const mjsIdx = jalcalMjsSource.indexOf(marker);
+    assert.ok(jsIdx > 0 && mjsIdx > 0);
+    assert.equal(
+      jalcalSource.slice(0, jsIdx + marker.length),
+      jalcalMjsSource.slice(0, mjsIdx + marker.length),
+      'jalcal.js and jalcal.mjs core implementation drifted'
+    );
+
+    const mjs = await import(pathToFileURL(jalcalMjsPath).href);
+    for (const name of EXPECTED_EXPORTS) {
+      assert.equal(typeof mjs[name], 'function', `Missing jalcal.mjs named export: ${name}`);
+      assert.equal(typeof mjs.default[name], 'function', `Missing jalcal.mjs default export: ${name}`);
+    }
+    assert.deepEqual(mjs.gregorianToJalaali(1996, 3, 20), [1375, 1, 1]);
+    assert.equal(mjs.formatJalaali(1404, 1, 1, 'dddd D MMMM YYYY', { locale: 'en' }), 'Friday 1 Farvardin 1404');
   });
 
   await t.test('Browser global script loading exposes bare globals and globalThis.JalCal', () => {
@@ -373,4 +400,88 @@ test('Arithmetic helpers (add*, diff*), weekOfYear, and validation helpers', () 
   assert.equal(JalCal.isValidGregorianDate(2024, 2, 29), true);
   assert.equal(JalCal.isValidGregorianDate(2100, 2, 29), false);
   assert.equal(JalCal.isValidGregorianDate(2025, 4, 31), false);
+});
+
+test('Strict validation mode on jalaaliToGregorian and gregorianToJalaali', () => {
+  assert.deepEqual(JalCal.jalaaliToGregorian(1403, 12, 30, { strict: true }), [2025, 3, 20]);
+  assert.deepEqual(JalCal.gregorianToJalaali(2024, 2, 29, { strict: true }), [1402, 12, 10]);
+
+  assert.throws(() => JalCal.jalaaliToGregorian(1404, 12, 30, { strict: true }), RangeError);
+  assert.throws(() => JalCal.jalaaliToGregorian(1404, 7, 31, { strict: true }), RangeError);
+  assert.throws(() => JalCal.jalaaliToGregorian(1404, 13, 1, { strict: true }), RangeError);
+  assert.throws(() => JalCal.gregorianToJalaali(2025, 2, 29, { strict: true }), RangeError);
+  assert.throws(() => JalCal.gregorianToJalaali(2025, 13, 1, { strict: true }), RangeError);
+});
+
+test('formatJalaali and formatGregorian tokens, locales, Persian digits, and escaping', () => {
+  assert.equal(JalCal.formatJalaali(1404, 1, 5), '1404-01-05');
+  assert.equal(JalCal.formatGregorian(2025, 3, 21), '2025-03-21');
+
+  // English tokens containing token letters (Mordad, Khordad, Monday, December) must not double-replace
+  assert.equal(
+    JalCal.formatJalaali(1404, 5, 6, 'dddd D MMMM YYYY ([DOY] DDD/DDDD, [W] W/WW)', { locale: 'en' }),
+    'Monday 6 Mordad 1404 (DOY 130/130, W 20/20)'
+  );
+  assert.equal(
+    JalCal.formatJalaali(1404, 3, 1, 'YY/MM/DD MMM ddd d', { locale: 'en' }),
+    '04/03/01 Kho Thu 5'
+  );
+  assert.equal(
+    JalCal.formatGregorian(2025, 12, 1, 'dddd D MMMM YYYY ([Dec] MMM)', { locale: 'en' }),
+    'Monday 1 December 2025 (Dec Dec)'
+  );
+
+  // Persian locale & Persian digits (escaped text stays untouched)
+  assert.equal(
+    JalCal.formatJalaali(1404, 1, 1, 'dddd D MMMM YYYY [ساعت 12]', { locale: 'fa', persianDigits: true }),
+    'جمعه ۱ فروردین ۱۴۰۴ ساعت 12'
+  );
+  assert.equal(
+    JalCal.formatJalaali(1404, 6, 1, 'YYYY/MM/DD ddd (MMM)', { locale: 'fa', persianDigits: true }),
+    '۱۴۰۴/۰۶/۰۱ ش (شهر)'
+  );
+  assert.equal(
+    JalCal.formatGregorian(2025, 3, 21, 'dddd D MMMM YYYY', { locale: 'fa', persianDigits: true }),
+    'جمعه ۲۱ مارس ۲۰۲۵'
+  );
+
+  // Early & negative years + custom weekStart
+  assert.equal(JalCal.formatJalaali(1, 1, 1, 'YYYY-MM-DD YY'), '0001-01-01 01');
+  assert.equal(JalCal.formatJalaali(-61, 1, 1, 'YYYY-MM-DD YY'), '-0061-01-01 61');
+  assert.equal(JalCal.formatJalaali(1400, 1, 7, 'W WW', { weekStart: 6 }), '2 02');
+});
+
+test('parseJalaali and JS Date adapters (fromDate, toDate)', () => {
+  assert.deepEqual(JalCal.parseJalaali('1404-01-05'), [1404, 1, 5]);
+  assert.deepEqual(JalCal.parseJalaali('1404/6/1'), [1404, 6, 1]);
+  assert.deepEqual(JalCal.parseJalaali(' 1403.12.30 '), [1403, 12, 30]);
+  assert.deepEqual(JalCal.parseJalaali('۱۴۰۴/۰۱/۰۵'), [1404, 1, 5]);
+  assert.deepEqual(JalCal.parseJalaali('١٣٧٥-١٢-٣٠'), [1375, 12, 30]);
+  assert.deepEqual(JalCal.parseJalaali('-61-01-01'), [-61, 1, 1]);
+
+  assert.equal(JalCal.parseJalaali('1404-12-30'), null);
+  assert.equal(JalCal.parseJalaali('not-a-date'), null);
+  assert.equal(JalCal.parseJalaali(null), null);
+  assert.throws(() => JalCal.parseJalaali('1404-12-30', { strict: true }), RangeError);
+  assert.throws(() => JalCal.parseJalaali('bad', { strict: true }), RangeError);
+
+  const dUtc = JalCal.toDate(1403, 12, 30, true);
+  assert.equal(dUtc.toISOString(), '2025-03-20T00:00:00.000Z');
+  assert.deepEqual(JalCal.fromDate(dUtc, true), [1403, 12, 30]);
+
+  const dEarly = JalCal.toDate(1, 1, 1, true);
+  assert.equal(dEarly.getUTCFullYear(), 622);
+  assert.equal(dEarly.getUTCMonth(), 2);
+  assert.equal(dEarly.getUTCDate(), 22);
+  assert.deepEqual(JalCal.fromDate(dEarly, true), [1, 1, 1]);
+
+  const dLocal = JalCal.toDate(1404, 1, 1, false);
+  assert.equal(dLocal.getFullYear(), 2025);
+  assert.equal(dLocal.getMonth(), 2);
+  assert.equal(dLocal.getDate(), 21);
+  assert.deepEqual(JalCal.fromDate(dLocal, false), [1404, 1, 1]);
+
+  assert.throws(() => JalCal.fromDate(new Date('invalid')), TypeError);
+  assert.throws(() => JalCal.fromDate('2025-03-21'), TypeError);
+  assert.throws(() => JalCal.toDate(1404, 12, 30, true, { strict: true }), RangeError);
 });
