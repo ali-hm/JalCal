@@ -6,12 +6,13 @@ These rules apply across projects unless a repository-specific instruction expli
 
 Canonical project memory lives under `docs/memory/` (lowercase `docs/`):
 - `docs/memory/project.md` — High-level map, stack, entry points, runtime flows, validation command, constraints.
-- `docs/memory/decisions.md` — Evidence-backed architectural/design choices (D1–D5) and open uncertainties.
+- `docs/memory/decisions.md` — Evidence-backed architectural/design choices (D1–D6) and open uncertainties.
 - `docs/memory/preferences.md` — Explicit project working preferences and unverified conventions.
-- `docs/memory/lessons.md` — Non-obvious pitfalls, performance gotchas, `README.md` drift, and untested helper defects.
-- `docs/CHANGELOG.md` — Calendar-based changelog (create on the first changelog-worthy change; does not exist yet).
+- `docs/memory/lessons.md` — Non-obvious pitfalls, performance gotchas, resolved issues, and remaining discrepancies.
+- `docs/ALGORITHM.md` — Mathematical specification, University of Tehran (`calendar.ut.ac.ir`) & Borkowski (1996) references, and official `1206..1498` SH leap table.
+- `docs/CHANGELOG.md` — Calendar-based changelog (`## [YYYY-MM]`).
 
-Core source and test entry points: `jalcal.js` (single-file library), `test2.js` (primary suite), `test1.js` (manual console check), and `index.html` (browser harness). Keep `jalcal.js` and `test2.js` as the runtime source of truth when docs conflict.
+Core source and test entry points: `jalcal.js` (single-file universal library), `test/jalcal.test.js` (`node --test` automated suite), `test2.js` (standalone exhaustive suite), `test1.js` (manual console check), `index.html` (browser harness), and `.github/workflows/test.yml` (CI). Keep `jalcal.js` and the test suites as the runtime source of truth when docs conflict.
 
 
 ## 1. Repository-First Rule

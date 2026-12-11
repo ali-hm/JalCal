@@ -1,0 +1,547 @@
+<html>
+
+<title>The Persian calendar for 3000 years</title>
+<meta http-equiv="Content-Type" content="text/html; charset=windows-1250"> 
+
+<body bgcolor=bcffbc>
+<basefont size=3>
+<p>
+<a href="http://www.kluweronline.com/issn/0167-9295"><i>Earth, Moon and Planets</i></a>, <b>74</b> (1996), No. 3, 223 &ndash; 230.
+
+<h1 align="center">The Persian calendar for 3000 years </h1>
+
+<p>
+
+<p align="center">
+<a href="http://www.astro.uni.torun.pl/~kb/personal.html">
+KAZIMIERZ M. BORKOWSKI</a> <br>
+
+<i><A HREF="http://www.astro.uni.torun.pl/">Torun Radio Astronomy Observatory</a>, PL 87-100 Toruń, Poland</i><br />
+
+<br>(Received 10 October 1996, accepted 10 November 1996) </p>
+
+
+ <table align=center width=90%><td>  
+<b> Abstract.</b>
+Using the analytical theory of the motion of the Earth around the Sun the times
+of the vernal (Spring) equinox has been calculated over the period from 
+the Hijra (AD 622) to AD 3800. These data alone allow to decide whether 
+a particular Persian (or Jalaali) calendar year is common or leap. Presented 
+analysis shows that an algorithm implemented in the so called Khayam 
+program is valid for the years 1799 to 2256 (1178 to 1634 Jalaali). 
+A concise algorithm has been worked out that reconstructs the pattern 
+of leap years over time span of about 3000 years. FORTRAN routines for 
+conversion between the Jalaali, Gregorian and Julian calendars and 
+the Julian Day Number are presented.</table>
+
+<p>
+ <h2><a name="tth_sEc1">
+1.</a>&nbsp;&nbsp;Rules of the Persian calendar</h2>
+
+<p>
+The Persian or Jalaali calendar is officially used in Iran and surrounding
+areas. It is a solar calendar closely following the astronomical seasons,
+thus requires the knowledge of exact times of the vernal (Spring) equinox. 
+
+<p>
+The rules of the Jalaali calendar are quite simple. Years of 12 months
+are reckoned from the era of the Hijra, commemorating the migration of
+the Prophet and his followers from Mecca to Medina in AD 622.
+A Jalaali year begins on the first day of astronomically
+determined spring or on the day following it according to whether the exact
+moment of the equinox occurs before or after, respectively, 12:00 of the 
+Teheran mean time. The first 6 months all have 31 days and the last 6 manths
+all have 30 days in leap years. In common years the last month has 29 days.
+Thus every season is associated with three consecutive months.
+
+<p>
+As expected, roughly every fourth year in the Persian calendar is the leap one.
+This is the well known regularity in solar calendars. However, normally after
+every 32 (sometimes after 28 or 36) years follows an extra common year making 
+four consecutive 365-day years instead of the usual three. Currently the leap 
+years go smoothly in the 33-year cycles and specifically they are those years 
+that after dividing by 33 leave a remainder of 1, 5, 9, 13, 17, 22, 26 and 30. 
+E.g., the Jalaali year 1375 that begun on March 20, 1996 has the remainder 
+of 22 and thus is the leap year. These rules are implemented in the so called
+<a href="http://www.payvand.com/calendar"> Khayam program</a> of Ali Moayedian 
+and Mash Cheragh-Ali, which is available on 
+the Internet. Unfortunately this simple behaviour will not last indefinitly and
+the 33-year cycle is sure to break sometimes. Hossein Bagherzadeh Rafsanjani
+in his introduction to the program suggests that a break may occur `early in 
+the next century Hijra' and that the program should be correct until early
+2050's of Gregorian calendar. It is the purpose of this paper to determine 
+exactly how long the above rule of remainders will be valid and to establish 
+the rules for the Jalaali calendar as far into future as is presently 
+practical.
+
+<p>
+
+ <h2><a name="tth_sEc2">
+2.</a>&nbsp;&nbsp;Astronomical background</h2>
+
+<p>
+In general, to determine if a Persian year is leap or common it is necessary to
+find the date and time of the vernal equinox at the beginning of that year and
+at the beginning of the next year. To this end I have employed an analytical
+theory of the motion of the Earth around the Sun (Bretagnon et al.1986), 
+which is accurate to about 2&prime;&prime; 
+in the angular coordinates of the Sun as 
+viewed from the Earth. The theory has been used in a converging process to 
+find the Terrestrial Time (TT or Ephemeris Time) of the epoch at which the 
+celestial longitude of the Sun equalled&nbsp;0. The TT of the equinox has been 
+then converted to the Universal Time (UT1) using past estimates, measurements, 
+and future predictions of the difference 
+&Delta;T = TT &ndash; 
+UT1 = 32.184 &ndash; 
+(UT1 &ndash; TAI), where TAI is the atomic time scale of BIPM.
+For past years and far future predictions I have used essentially
+tabular data and formulae of Stephenson and Morrison (1984):
+
+<br clear="all" /><table border="0" width="100%"><tr><td align="right">
+<table cellspacing=0 cellpadding=0 align="center"><tr><td nowrap="nowrap" align="center">
+&Delta;T<sub>&nbsp;</sub> = <sup>&nbsp;</sup></td><td valign=bottom ><!br><img src=../../Artykuly/PA/lpar.gif height=70>&nbsp;</td>
+<td cellspacing=0 cellpadding=0  nowrap="nowrap"><table border="0" align="left"><tr><td nowrap="nowrap" align="center">
+<table cellspacing=0 cellpadding=0  border="0"><tr><td nowrap="nowrap" Align="left">
+<span class="roman">(44.3t + 320)t + 1360</span> </td></tr></table></td><td nowrap="nowrap" align="left">
+<table border="0"><tr><td nowrap="nowrap" align="left">
+for&nbsp;&nbsp; y &lt; 948</td></tr></table></td></tr><tr><td nowrap="nowrap" align="left" colspan="0"><table cellspacing=0 cellpadding=0  border="0">
+<tr><td nowrap="nowrap" Align="left">
+25.5t<sup>2</sup> </td></tr></table></td><td nowrap="nowrap" align="left">
+<table cellspacing=0 cellpadding=0  border="0"><tr><td nowrap="nowrap" align="left">
+for&nbsp;&nbsp; 948 &le; y &lt; 1637</td></tr></table></td></tr>
+<tr><td nowrap="nowrap" align="left" colspan="0"><table cellspacing=0 cellpadding=0  border="0"><tr><td nowrap="nowrap" Align="left">
+25.5t<sup>2</sup> &ndash; 
+36</td></tr></table></td><td nowrap="nowrap" align="left">
+<table cellspacing=0 cellpadding=0 ><tr><td nowrap="nowrap" align="left" colspan="0">for&nbsp;&nbsp; y  &gt;  2005 </td></tr></table></td></tr></table>
+</td><td nowrap="nowrap"></td></tr></table>
+</td></tr></table>
+
+
+(here the last expression has an extra &ndash;36&nbsp;s to ensure a smooth
+transition from tabular data), where t = (y &ndash; 1800)/100, y is the Julian year, 
+and &Delta;T is obtained in seconds.
+The most recent tabular data and predictions until 2006 were taken from 
+<i>IERS Annual Reports </i> and the USNO archives available on Internet.
+
+<p>
+In Table&nbsp;<a href="#spring">I</a> we present partial list of vernal equinoxes given in 
+the Universal Time that might be of general interest.  As a final step,
+the mean time of Teheran has been calculated by adding its geographic 
+longitude, 3.425 hours, to the UT1 of the equinoxes.
+
+<p>
+<a name="tth_tAb1">
+</a> <center><font face="Arial" size=-1><b>Table I:</b> Vernal equinoxes 1900 &ndash; 2099</font></center>
+<a name="spring">
+</a>
+
+<p>
+
+<table align="center" bgcolor=#9dffdd>
+<tr><td align="center"><table border="1" cellspacing=0>
+<tr><td align="right"><font size="-2">
+
+<table border=0 cellpadding=2 cellspacing=0 align="right">
+<tr><td align="right">&nbsp;Year</td><td align="right">&nbsp;Day</td><td align="right">UT1&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;&nbsp;&nbsp;Year</td><td align="right">&nbsp;Day</td><td align="right">&nbsp;UT1</td><td align="right">&nbsp;&nbsp;Year</td><td align="right">Day</td><td align="right">UT1</td><td align="right">Year</td><td align="right">Day</td><td align="right">UT1</td></tr>
+<tr><td align="right">&nbsp;AD </td><td align="right">&nbsp;Mar</td><td align="right">&nbsp;[h:m]&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;AD </td><td align="right">&nbsp;Mar</td><td align="right">&nbsp;[h:m]</td><td align="right">AD </td><td align="right">Mar</td><td align="right">[h:m]</td><td align="right">AD </td><td align="right">Mar</td><td align="right">[h:m]</td></tr>
+<tr><td colspan="12"><hr></td></tr>
+<tr><td align="right">&nbsp;1900</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;1:39&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1950</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;4:35</td><td align="right">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2000</td><td align="right">20 </td><td align="right">7:35</td><td align="right">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2050</td><td align="right">20 </td><td align="right">10:19</td></tr>
+<tr><td align="right">&nbsp;1901</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;7:24&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1951</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;10:26</td><td align="right">&nbsp;&nbsp;2001</td><td align="right">20 </td><td align="right">13:31</td><td align="right">2051</td><td align="right">20 </td><td align="right">15:58</td></tr>
+<tr><td align="right">&nbsp;1902</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;13:16&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1952</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;16:13</td><td align="right">&nbsp;&nbsp;2002</td><td align="right">20 </td><td align="right">19:16</td><td align="right">2052</td><td align="right">19 </td><td align="right">21:55</td></tr>
+<tr><td align="right">&nbsp;1903</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;19:15&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1953</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;22:01</td><td align="right">&nbsp;&nbsp;2003</td><td align="right">21 </td><td align="right">1:00</td><td align="right">2053</td><td align="right">20 </td><td align="right">3:46</td></tr>
+<tr><td align="right">&nbsp;1904</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;0:58&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1954</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;3:53</td><td align="right">&nbsp;&nbsp;2004</td><td align="right">20 </td><td align="right">6:48</td><td align="right">2054</td><td align="right">20 </td><td align="right">9:33</td></tr>
+<tr><td align="right">&nbsp;1905</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;6:58&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1955</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;9:35</td><td align="right">&nbsp;&nbsp;2005</td><td align="right">20 </td><td align="right">12:33</td><td align="right">2055</td><td align="right">20 </td><td align="right">15:28</td></tr>
+<tr><td align="right">&nbsp;1906</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;12:53&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1956</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;15:21</td><td align="right">&nbsp;&nbsp;2006</td><td align="right">20 </td><td align="right">18:25</td><td align="right">2056</td><td align="right">19 </td><td align="right">21:10</td></tr>
+<tr><td align="right">&nbsp;1907</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;18:33&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1957</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;21:16</td><td align="right">&nbsp;&nbsp;2007</td><td align="right">21 </td><td align="right">0:07</td><td align="right">2057</td><td align="right">20 </td><td align="right">3:07</td></tr>
+<tr><td align="right">&nbsp;1908</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;0:28&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1958</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;3:05</td><td align="right">&nbsp;&nbsp;2008</td><td align="right">20 </td><td align="right">5:48</td><td align="right">2058</td><td align="right">20 </td><td align="right">9:04</td></tr>
+<tr><td align="right">&nbsp;1909</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;6:13&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1959</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;8:55</td><td align="right">&nbsp;&nbsp;2009</td><td align="right">20 </td><td align="right">11:44</td><td align="right">2059</td><td align="right">20 </td><td align="right">14:44</td></tr>
+<tr><td align="right">&nbsp;1910</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;12:03&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1960</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;14:43</td><td align="right">&nbsp;&nbsp;2010</td><td align="right">20 </td><td align="right">17:32</td><td align="right">2060</td><td align="right">19 </td><td align="right">20:38</td></tr>
+<tr><td align="right">&nbsp;1911</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;17:54&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1961</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;20:32</td><td align="right">&nbsp;&nbsp;2011</td><td align="right">20 </td><td align="right">23:21</td><td align="right">2061</td><td align="right">20 </td><td align="right">2:25</td></tr>
+<tr><td align="right">&nbsp;1912</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;23:29&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1962</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;2:30</td><td align="right">&nbsp;&nbsp;2012</td><td align="right">20 </td><td align="right">5:14</td><td align="right">2062</td><td align="right">20 </td><td align="right">8:07</td></tr>
+<tr><td align="right">&nbsp;1913</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;5:18&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1963</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;8:20</td><td align="right">&nbsp;&nbsp;2013</td><td align="right">20 </td><td align="right">11:01</td><td align="right">2063</td><td align="right">20 </td><td align="right">13:59</td></tr>
+<tr><td align="right">&nbsp;1914</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;11:11&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1964</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;14:10</td><td align="right">&nbsp;&nbsp;2014</td><td align="right">20 </td><td align="right">16:57</td><td align="right">2064</td><td align="right">19 </td><td align="right">19:38</td></tr>
+<tr><td align="right">&nbsp;1915</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;16:51&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1965</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;20:05</td><td align="right">&nbsp;&nbsp;2015</td><td align="right">20 </td><td align="right">22:45</td><td align="right">2065</td><td align="right">20 </td><td align="right">1:27</td></tr>
+<tr><td align="right">&nbsp;1916</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;22:47&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1966</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;1:52</td><td align="right">&nbsp;&nbsp;2016</td><td align="right">20 </td><td align="right">4:30</td><td align="right">2066</td><td align="right">20 </td><td align="right">7:19</td></tr>
+<tr><td align="right">&nbsp;1917</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;4:37&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1967</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;7:37</td><td align="right">&nbsp;&nbsp;2017</td><td align="right">20 </td><td align="right">10:28</td><td align="right">2067</td><td align="right">20 </td><td align="right">12:53</td></tr>
+<tr><td align="right">&nbsp;1918</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;10:26&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1968</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;13:22</td><td align="right">&nbsp;&nbsp;2018</td><td align="right">20 </td><td align="right">16:15</td><td align="right">2068</td><td align="right">19 </td><td align="right">18:48</td></tr>
+<tr><td align="right">&nbsp;1919</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;16:19&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1969</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;19:08</td><td align="right">&nbsp;&nbsp;2019</td><td align="right">20 </td><td align="right">21:58</td><td align="right">2069</td><td align="right">20 </td><td align="right">0:44</td></tr>
+<tr><td align="right">&nbsp;1920</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;21:59&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1970</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;0:56</td><td align="right">&nbsp;&nbsp;2020</td><td align="right">20 </td><td align="right">3:49</td><td align="right">2070</td><td align="right">20 </td><td align="right">6:34</td></tr>
+<tr><td align="right">&nbsp;1921</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;3:51&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1971</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;6:38</td><td align="right">&nbsp;&nbsp;2021</td><td align="right">20 </td><td align="right">9:37</td><td align="right">2071</td><td align="right">20 </td><td align="right">12:34</td></tr>
+<tr><td align="right">&nbsp;1922</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;9:48&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1972</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;12:21</td><td align="right">&nbsp;&nbsp;2022</td><td align="right">20 </td><td align="right">15:33</td><td align="right">2072</td><td align="right">19 </td><td align="right">18:20</td></tr>
+<tr><td align="right">&nbsp;1923</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;15:29&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1973</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;18:13</td><td align="right">&nbsp;&nbsp;2023</td><td align="right">20 </td><td align="right">21:24</td><td align="right">2073</td><td align="right">20 </td><td align="right">0:13</td></tr>
+<tr><td align="right">&nbsp;1924</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;21:21&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1974</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;0:06</td><td align="right">&nbsp;&nbsp;2024</td><td align="right">20 </td><td align="right">3:06</td><td align="right">2074</td><td align="right">20 </td><td align="right">6:08</td></tr>
+<tr><td align="right">&nbsp;1925</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;3:12&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1975</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;5:57</td><td align="right">&nbsp;&nbsp;2025</td><td align="right">20 </td><td align="right">9:01</td><td align="right">2075</td><td align="right">20 </td><td align="right">11:46</td></tr>
+<tr><td align="right">&nbsp;1926</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;9:01&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1976</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;11:50</td><td align="right">&nbsp;&nbsp;2026</td><td align="right">20 </td><td align="right">14:45</td><td align="right">2076</td><td align="right">19 </td><td align="right">17:38</td></tr>
+<tr><td align="right">&nbsp;1927</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;14:59&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1977</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;17:42</td><td align="right">&nbsp;&nbsp;2027</td><td align="right">20 </td><td align="right">20:24</td><td align="right">2077</td><td align="right">19 </td><td align="right">23:30</td></tr>
+<tr><td align="right">&nbsp;1928</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;20:44&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1978</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;23:33</td><td align="right">&nbsp;&nbsp;2028</td><td align="right">20 </td><td align="right">2:16</td><td align="right">2078</td><td align="right">20 </td><td align="right">5:10</td></tr>
+<tr><td align="right">&nbsp;1929</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;2:35&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1979</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;5:22</td><td align="right">&nbsp;&nbsp;2029</td><td align="right">20 </td><td align="right">8:01</td><td align="right">2079</td><td align="right">20 </td><td align="right">11:00</td></tr>
+<tr><td align="right">&nbsp;1930</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;8:30&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1980</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;11:10</td><td align="right">&nbsp;&nbsp;2030</td><td align="right">20 </td><td align="right">13:51</td><td align="right">2080</td><td align="right">19 </td><td align="right">16:43</td></tr>
+<tr><td align="right">&nbsp;1931</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;14:06&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1981</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;17:03</td><td align="right">&nbsp;&nbsp;2031</td><td align="right">20 </td><td align="right">19:40</td><td align="right">2081</td><td align="right">19 </td><td align="right">22:34</td></tr>
+<tr><td align="right">&nbsp;1932</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;19:54&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1982</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;22:55</td><td align="right">&nbsp;&nbsp;2032</td><td align="right">20 </td><td align="right">1:21</td><td align="right">2082</td><td align="right">20 </td><td align="right">4:31</td></tr>
+<tr><td align="right">&nbsp;1933</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;1:43&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1983</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;4:39</td><td align="right">&nbsp;&nbsp;2033</td><td align="right">20 </td><td align="right">7:22</td><td align="right">2083</td><td align="right">20 </td><td align="right">10:10</td></tr>
+<tr><td align="right">&nbsp;1934</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;7:27&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1984</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;10:24</td><td align="right">&nbsp;&nbsp;2034</td><td align="right">20 </td><td align="right">13:17</td><td align="right">2084</td><td align="right">19 </td><td align="right">15:59</td></tr>
+<tr><td align="right">&nbsp;1935</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;13:18&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1985</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;16:14</td><td align="right">&nbsp;&nbsp;2035</td><td align="right">20 </td><td align="right">19:03</td><td align="right">2085</td><td align="right">19 </td><td align="right">21:53</td></tr>
+<tr><td align="right">&nbsp;1936</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;18:57&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1986</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;22:03</td><td align="right">&nbsp;&nbsp;2036</td><td align="right">20 </td><td align="right">1:02</td><td align="right">2086</td><td align="right">20 </td><td align="right">3:35</td></tr>
+<tr><td align="right">&nbsp;1937</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;0:45&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1987</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;3:52</td><td align="right">&nbsp;&nbsp;2037</td><td align="right">20 </td><td align="right">6:49</td><td align="right">2087</td><td align="right">20 </td><td align="right">9:28</td></tr>
+<tr><td align="right">&nbsp;1938</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;6:43&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1988</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;9:39</td><td align="right">&nbsp;&nbsp;2038</td><td align="right">20 </td><td align="right">12:40</td><td align="right">2088</td><td align="right">19 </td><td align="right">15:16</td></tr>
+<tr><td align="right">&nbsp;1939</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;12:28&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1989</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;15:28</td><td align="right">&nbsp;&nbsp;2039</td><td align="right">20 </td><td align="right">18:31</td><td align="right">2089</td><td align="right">19 </td><td align="right">21:06</td></tr>
+<tr><td align="right">&nbsp;1940</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;18:24&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1990</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;21:19</td><td align="right">&nbsp;&nbsp;2040</td><td align="right">20 </td><td align="right">0:11</td><td align="right">2090</td><td align="right">20 </td><td align="right">3:02</td></tr>
+<tr><td align="right">&nbsp;1941</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;0:21&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1991</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;3:02</td><td align="right">&nbsp;&nbsp;2041</td><td align="right">20 </td><td align="right">6:06</td><td align="right">2091</td><td align="right">20 </td><td align="right">8:41</td></tr>
+<tr><td align="right">&nbsp;1942</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;6:10&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1992</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;8:48</td><td align="right">&nbsp;&nbsp;2042</td><td align="right">20 </td><td align="right">11:52</td><td align="right">2092</td><td align="right">19 </td><td align="right">14:33</td></tr>
+<tr><td align="right">&nbsp;1943</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;12:03&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1993</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;14:41</td><td align="right">&nbsp;&nbsp;2043</td><td align="right">20 </td><td align="right">17:27</td><td align="right">2093</td><td align="right">19 </td><td align="right">20:34</td></tr>
+<tr><td align="right">&nbsp;1944</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;17:48&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1994</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;20:28</td><td align="right">&nbsp;&nbsp;2044</td><td align="right">19 </td><td align="right">23:20</td><td align="right">2094</td><td align="right">20 </td><td align="right">2:21</td></tr>
+<tr><td align="right">&nbsp;1945</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;23:37&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1995</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;2:15</td><td align="right">&nbsp;&nbsp;2045</td><td align="right">20 </td><td align="right">5:07</td><td align="right">2095</td><td align="right">20 </td><td align="right">8:15</td></tr>
+<tr><td align="right">&nbsp;1946</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;5:33&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1996</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;8:03</td><td align="right">&nbsp;&nbsp;2046</td><td align="right">20 </td><td align="right">10:57</td><td align="right">2096</td><td align="right">19 </td><td align="right">14:02</td></tr>
+<tr><td align="right">&nbsp;1947</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;11:13&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1997</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;13:55</td><td align="right">&nbsp;&nbsp;2047</td><td align="right">20 </td><td align="right">16:52</td><td align="right">2097</td><td align="right">19 </td><td align="right">19:48</td></tr>
+<tr><td align="right">&nbsp;1948</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;16:57&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1998</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;19:54</td><td align="right">&nbsp;&nbsp;2048</td><td align="right">19 </td><td align="right">22:33</td><td align="right">2098</td><td align="right">20 </td><td align="right">1:40</td></tr>
+<tr><td align="right">&nbsp;1949</td><td align="right">&nbsp;20 </td><td align="right">&nbsp;22:48&nbsp;&nbsp;</td><td align="right">&nbsp;&nbsp;1999</td><td align="right">&nbsp;21 </td><td align="right">&nbsp;1:46</td><td align="right">&nbsp;&nbsp;2049</td><td align="right">20 </td><td align="right">4:28</td><td align="right">2099</td><td align="right">20 </td><td align="right">7:17</td></tr>
+<tr><td colspan="6"></td></tr></table>
+</font>
+</td></tr></table></td></tr></table>
+
+<p>
+A full list of equinoxes comprising the years AD 550 to 3800,
+referred to the Teheran time has been used to identify the leap years
+of the Jalaali calendar. The pattern of leap years is quite regular:
+they come every 4 years in groups of 28, 32 or 36 years with each group
+supplemented with an extra common year. Usually these are 32+1 year groups
+and the few occasional exceptions, called here breaks, can be used in 
+a practical procedure to reconstruct the entire sequence of leap years. 
+In Table&nbsp;<a href="#breaks">II</a> the Jalaali years represent the first year
+(leap) of a new cycle (mostly the 33-year cycle) after a break 
+(i.e. after the 4-th common year closing the 28 or 36 year group).
+
+<p>
+
+<p>
+<a name="breaks"></a><a name="tth_tAb2"></a>
+<table width=80% align=center><td><font face="Arial" size=-1><b>Table II:</b> The years of the Gregorian calendar (Gy) that mark the end of
+a 29- or 37-year period which breaks the 33-year rule validity. Around 
+20 March Gy ends the 4th common year and begins the Jalaali leap year Jy</font></td><table><br>
+
+<p>
+
+<table border=1 align="center" bgcolor=#9dffdd>
+<tr><td align="center"><table border="0"><tr><td align="right"><font size="-1">
+<table cellspacing=6 cellpadding=1>
+<tr><td colspan="4"></td></tr>
+<tr><td align="right">Gy</td><td align="right">&nbsp;Jy&nbsp;</td><td align="right">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Gy&nbsp;</td><td align="right">&nbsp;Jy&nbsp;</td><td align="right">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Gy&nbsp;</td><td align="right">Jy&nbsp;</td><td align="right">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Gy&nbsp;</td><td align="right">Jy&nbsp;</td></tr>
+<tr><td colspan="8"><hr></td></tr>
+<tr><td align="right">560</td><td align="right">&nbsp;&ndash;61&nbsp;</td><td align="right">&nbsp;1307</td><td align="right">&nbsp;686</td><td align="right">1831</td><td align="right">1210</td><td align="right">2883</td><td align="right">2262</td></tr>
+<tr><td align="right">630</td><td align="right">&nbsp;9&nbsp;</td><td align="right">&nbsp;1377</td><td align="right">&nbsp;756</td><td align="right">2256</td><td align="right">1635</td><td align="right">2945</td><td align="right">2324</td></tr>
+<tr><td align="right">659</td><td align="right">&nbsp;38&nbsp;</td><td align="right">&nbsp;1439</td><td align="right">&nbsp;818</td><td align="right">2681</td><td align="right">2060</td><td align="right">3015</td><td align="right">2394</td></tr>
+<tr><td align="right">820</td><td align="right">&nbsp;199&nbsp;</td><td align="right">&nbsp;1732</td><td align="right">&nbsp;1111</td><td align="right">2718</td><td align="right">2097</td><td align="right">3077</td><td align="right">2456</td></tr>
+<tr><td align="right">1047</td><td align="right">&nbsp;426&nbsp;</td><td align="right">&nbsp;1802</td><td align="right">&nbsp;1181</td><td align="right">2813</td><td align="right">2192</td><td align="right">3799</td><td align="right">3178</td></tr>
+<tr><td colspan="4"></td></tr></table>
+</font>
+</td></tr></table></td></tr></table>
+
+<p>
+As can be seen from Table&nbsp;<a href="#breaks">II</a>, the 33-year cycle operates continuously
+between 1831 and 2256. Closer examination shows that in fact it operated
+from 1799, since 1831 marks just the end of the 29-year period, and would
+not appear here if the previous break would fall four years earlier. This
+is thus the time span of validity of the Khayam algorithm. There is however
+a possibility that it will not be as good as that and the upper limit may
+fall on AD&nbsp;2124. I shall return to this question when discussing errors.
+
+<p>
+ <h2><a name="tth_sEc3">
+3.</a>&nbsp;&nbsp;Algorithm for the Jalaali calendar</h2>
+
+<p>
+The proposed algorithm is based on the described list of the breaking
+years in which the fourth common Jalaali year occurs after 28 or 36
+(and not 32) years of 4-year periods since the previous occurence of four
+common years in succession. During 3000 years there are only about
+20 such breaking years, and they allow for an easy reconstruction of a
+complete sequence of Jalaali leap years.
+
+<p>
+To determine whether a Jalaali year is common or leap, one finds the number,
+say N, of years that have passed since the last breaking year of 
+Table&nbsp;<a href="#breaks">II</a>. With one exception, the year of interest 
+is leap if &ndash;1 plus the remainder of (N + 1)/33 is 
+evenly divisible by 4, or 
+
+<br clear="all" /><table border="0" width="100%"><tr><td align="right">
+<table align="center"><tr><td nowrap="nowrap" align="center">
+l<sub>p</sub> = MOD[MOD(N + 1,33) &ndash; 1,4]
+</td></tr></table>
+</td></tr></table>
+
+
+equals 0, where MOD is the operation of finding the remainder when the first 
+argument is divided by the second. The exception concerns the case when the 
+year of interest lies within 5 years of the following breaking year. In this 
+case instead of N + 1 above the value of N + 1 ± 4 must be used, 
+where the + sign is chosen if the cycle, where the considered year belongs, 
+is 29-year long, and the &ndash; sign otherwise (i.e. with the 37-year long cycle).
+
+<p>
+Using the integer arithmetic this algorithm reduces to just two FORTRAN 
+lines (apart of searching the list for the required breaking years). For 
+the common years the remainder of division by 4, i.e. l<sub>p</sub>, tells how 
+many years have passed since the last leap year. E.g.&nbsp;the remainder of 1 
+(2 or 3) means that the leap year was the previous one (2 or 3 years ego). 
+Obviously, it is also possible to tell whether the considered year is 
+the 4-th common one. The case occurs when N + 1 (or N + 1 ± 4 if it is 
+the exceptional situation), is evenly divisible by 33.
+
+<p>
+To relate the Jalaali calendar to the Gregorian one it is necessary to
+find the number of leap years since an initial epoch in both these calendars.
+In the Jalaali calendar, the number of leap years between two adjacent break 
+years of Table&nbsp;<a href="#breaks">II</a>, say between y<sub>i</sub> and y<sub>j</sub> is 
+
+<br clear="all" /><table border="0" width="100%"><tr><td align="right">
+<table align="center"><tr><td nowrap="nowrap" align="center">
+l<sub>j</sub> = 8&nbsp;INT(N<sub>j</sub>/33) + INT[MOD(N<sub>j</sub>,33)/4]</td></tr></table>
+</td></tr></table>
+
+
+where N<sub>j</sub> = y<sub>j</sub> &ndash; y<sub>i</sub> 
+and INT is the function taking the integral part 
+of the evaluated argument. The numbers l<sub>j</sub>
+must be summed until y<sub>j</sub> remains smaller than the year in question. 
+Then the sum must be increased by 
+
+<br clear="all" /><table border="0" width="100%"><tr><td align="right">
+<table align="center"><tr><td nowrap="nowrap" align="center">
+8&nbsp;INT(N/33) + INT{[MOD(N,33) + 3]/4} + k,</td></tr></table>
+</td></tr></table>
+
+
+the number of leap years since the last break year. Here k is 1 only 
+when the considered year lies 4 years before the following breaking year 
+(y<sub>j</sub>) and the current group is 37 year long; otherwise it is&nbsp;0.
+
+<p>
+This algorithm has been encoded in the FORTRAN integer arithmetic subroutine
+(<a href="#listing">Table&nbsp;III</a>) <tt>JalCal(Jy,leap,Gy,March)</tt>, which for a given Jalaali year <tt>Jy</tt>
+returns information on the leap year in the <tt>leap</tt> variable, which
+assumes values 0 to 4, as described above. The routine returns also the 
+Gregorian date of the first day of the Jalaali year in the variables 
+<tt>Gy</tt> (Gregorian year) and <tt>March</tt> (day of March). Thus it can be
+directly used to relate the beginning of the Persian calendar for any year 
+within about 3000 years to the Gregorian calendar. 
+
+<p><a name="listing"></a>
+<a name="tth_tAb3">
+</a> <center><font face="Arial" size=-1><b>Table III:</b> </font></center>
+</a>
+<p>
+
+<table align="center" border="1"  bgcolor=#9dffdd cellspacing=0 cellpadding=10>
+<tr><td align="center"><table><tr><td>
+<pre>       subroutine JalCal(Jy,leap,Gy,March)
+c This procedure determines if the Jalaali (Persian) year is 
+c leap (366-day long) or is the common year (365 days), and 
+c finds the day in March (Gregorian calendar) of the first 
+c day of the Jalaali year (Jy)
+c Input:  Jy - Jalaali calendar year (-61 to 3177)
+c Output:
+c   leap  - number of years since the last leap year (0 to 4)
+c   Gy    - Gregorian year of the beginning of Jalaali year
+c   March - the March day of Farvardin the 1st (1st day of Jy)
+       integer breaks(20),Gy
+c Jalaali years starting the 33-year rule
+       data breaks/-61,9,38,199,426,686,756,818,1111,1181,
+     *   1210,1635,2060,2097,2192,2262,2324,2394,2456,3178/
+       Gy=Jy+621
+       leapJ=-14
+       jp=breaks(1)
+       if(Jy.lt.jp.or.Jy.ge.breaks(20)) print'(a,i5,a,i5,a)',
+     *' Bad year number:',Gy,' Gregorian   =',Jy,' Jalaali'
+c Find the limiting years for the Jalaali year Jy
+       do 1 j=2,20
+       jm=breaks(j)
+       jump=jm-jp
+        if(Jy.lt.jm) go to 2
+       leapJ=leapJ+jump/33*8+MOD(jump,33)/4
+1      jp=jm
+2      N=Jy-jp
+c Find the number of leap years from AD 621 to the beginning 
+c of the current Jalaali year in the Persian calendar
+       leapJ=leapJ+N/33*8+(MOD(N,33)+3)/4
+        if(MOD(jump,33).eq.4.and.jump-N.eq.4) leapJ=leapJ+1
+c and the same in the Gregorian calendar (until the year Gy)
+       leapG=Gy/4-(Gy/100+1)*3/4-150
+c Determine the Gregorian date of Farvardin the 1st
+       March=20+leapJ-leapG
+c Find how many years have passed since the last leap year
+       if(jump-N.lt.6) N=N-jump+(jump+4)/33*33
+       leap=MOD(MOD(N+1,33)-1,4)
+       if(leap.eq.-1) leap=4
+          end</td></tr></pre></table></td></tr></table>
+
+
+<p>
+Such a procedure can be employed for full date conversion from the Persian 
+calendar if we note that until the Jalaali date m (month) and d (day)
+
+<br clear="all" /><table border="0" width="100%"><tr><td align="right">
+<table align="center"><tr><td nowrap="nowrap" align="center">
+31(m &ndash; 1) &ndash; (m &ndash;
+ 7)&nbsp;<span class="roman">INT</span>(m/7) + d</td></tr></table>
+</td></tr></table>
+
+
+days have elapsed since the beginning of any Jalaali year.
+
+
+<p>
+Practical programs were written and tested for convertion of Jalaali calendar, 
+first into the Julian Day number (JD), and then into the Gregorian or Julian 
+calendar, and also for reverse conversion of these calendars to the Persian
+one. The following procedures in FORTRAN serving this purpose are available 
+from the author (see this <a href="cal-conv.for">complete <a name="conv"></a> coversion program listing</a> and the <a href="cal-conv.exe">DOS executable</a>):
+
+<li>
+       <tt>function Jal2JD(Jy,m,d)</tt> &mdash; 
+converts the Jalaali calendar date to the Julian Day number at the mean 
+Greenwich noon (12:00 UT1),
+
+<li>
+       <tt>function JG2JD(JGy,m,d,1/0)</tt> &mdash;
+converts the Julian/Gregorian date to the Julian Day number,
+
+<li>
+       <tt>subroutine JD2Jal(JDN,Jy,m,d)</tt> &mdash;
+converts the Julian Day number to the Jalaali calendar date,
+
+<li>
+       <tt>subroutine JD2JG(JDN,JGy,m,d,1/0)</tt> &mdash; 
+converts the Julian Day number to the Julian/Gregorian date.
+
+<p>
+ <h2><a name="tth_sEc4">
+4.</a>&nbsp;&nbsp;Error discussion</h2>
+
+<p>
+Due to approximate nature of the ephemeris the results of the equinox time may
+be in error of about 1 minute of time. Uncertainty of &Delta;T adds to 
+the error of the final result. This parameter is very well known from direct 
+observations only back to about AD&nbsp;1630.
+
+<p>
+ 
+<p>
+<a name="crit"></a><a name="tth_tAb4"></a> 
+<table width=90% align=center><td><font face="Arial" size=-1>
+<b>Table IV:</b> Critical years in the Jalaali calendar most likely to alter
+the sequence of breaking years. The first four columns give Gregorian date 
+in March, the Teheran mean time (in hours and minutes) of the vernal equinox,
+and the value of &Delta;T =  TT &ndash; UT1. 
+Then there is the day in March of the first day of the Jalaali 
+year (Farvardin the 1<sup>st</sup>) and the year itself. The last column 
+shows possible additions (+) to and subtractions 
+(&ndash;) from  the breaking years list of 
+<a href="#breaks">Table&nbsp;II</a>.</font></table>
+
+<p>
+
+<table align="center"  bgcolor=#9dffdd border=1 cellpadding=2 cellspacing=0>
+<td align="right"><table>
+<tr><td align="center">Year</td><td align="center">Day of</td><td align="center">Teheran</td><td align="right">&Delta;T </td><td align="center">1<sup><font size="-1">st</font></sup></td><td align="center">Jalaali</td><td align="center"> &nbsp;&nbsp;&nbsp;Effect of</td></tr>
+<tr><td align="center">AD  </td><td align="center">March</td><td align="center">time </td><td align="right">[min]</td><td align="center">Farv.</td><td align="center">year</td><td align="right">&nbsp;&nbsp;&nbsp;&nbsp;actual error</td></tr>
+<tr><td align="center" colspan="7"><hr></td></tr>
+<tr><td align="center">&nbsp;626</td><td align="center">21</td><td align="center">12:00.4</td><td align="right">61.8</td><td align="center">22</td><td align="right">5&nbsp;&nbsp;</td><td align="right">&ndash;9&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&ndash;38</td></tr>
+<tr><td align="center">&nbsp;659</td><td align="center">21</td><td align="center">11:56.6</td><td align="right">57.9</td><td align="center">21</td><td align="center">&nbsp;&nbsp;&nbsp;&nbsp;38</td><td align="right">&ndash;38&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+71</td></tr>
+<tr><td align="center">&nbsp;886</td><td align="center">20</td><td align="center">11:57.7</td><td align="right">35.6</td><td align="center">20</td><td align="center">&nbsp;&nbsp;265</td><td align="right">+269&nbsp;&nbsp;&nbsp;&nbsp;+298</td></tr>
+<tr><td align="center">1113</td><td align="center">21</td><td align="center">11:58.5</td><td align="right">20.0</td><td align="center">21</td><td align="center">&nbsp;&nbsp;492 </td><td align="right">+496&nbsp;&nbsp;&nbsp;&nbsp;+525</td></tr>
+<tr><td align="center">1373</td><td align="center">20</td><td align="center">12:01.3</td><td align="right">7.7</td><td align="center">21</td><td align="center">&nbsp;&nbsp;752 </td>
+<td align="right">&ndash;756&nbsp;&nbsp;&nbsp;&nbsp;+789</td></tr>
+<tr><td align="center">2124</td><td align="center">20</td><td align="center">12:00.3</td><td align="right">3.9</td><td align="center">21</td><td align="center">1503</td><td align="right">+1503&nbsp;&nbsp;+1540</td></tr>
+<tr><td align="center">2322</td><td align="center">21</td><td align="center">11:58.0</td><td align="right">11.0</td><td align="center">21</td><td align="center">1701</td><td align="right">+1705&nbsp;&nbsp;+1734</td></tr>
+<tr><td align="center">2681</td><td align="center">20</td><td align="center">11:59.6</td><td align="right">32.4</td><td align="center">20</td><td align="center">2060</td>
+<td align="right">&ndash;2060&nbsp;&nbsp;&ndash;2097</td></tr>
+<tr><td align="center">2780</td><td align="center">20</td><td align="center">12:04.8</td><td align="right">40.2</td><td align="center">21</td><td align="center">2159</td><td align="right">+2159&nbsp;&nbsp;&ndash;2192</td></tr>
+<tr><td align="center">2813</td><td align="center">20</td><td align="center">11:56.3</td><td align="right">43.0</td><td align="center">20</td><td align="center">2192</td><td align="right">&ndash;2192&nbsp;&nbsp;+2225</td></tr>
+<tr><td align="center">2846</td><td align="center">20</td><td align="center">11:59.1</td><td align="right">45.9</td><td align="center">20</td><td align="center">2225</td><td align="right">+2229&nbsp;&nbsp;&ndash;2262</td></tr>
+<tr><td align="center">2879</td><td align="center">20</td><td align="center">12:03.5</td><td align="right">48.9</td><td align="center">21</td><td align="center">2258</td><td align="right">&ndash;2262&nbsp;&nbsp;+2295</td></tr>
+<tr><td align="center">2912</td><td align="center">20</td><td align="center">12:03.3</td><td align="right">52.0</td><td align="center">21</td><td align="center">2291</td><td align="right">+2291&nbsp;&nbsp;&ndash;2324</td></tr>
+<tr><td align="center">3011</td><td align="center">21</td><td align="center">12:00.9</td><td align="right">61.7</td><td align="center">22</td><td align="center">2390</td><td align="right">&ndash;2394&nbsp;&nbsp;+2427</td></tr>
+<tr><td align="center">3044</td><td align="center">20</td><td align="center">12:02.2</td><td align="right">65.2</td><td align="center">21</td><td align="center">2423</td><td align="right">+2423&nbsp;&nbsp;&ndash;2456</td></tr>
+<tr><td align="center">3176</td><td align="center">20</td><td align="center">11:56.7</td><td align="right">79.9</td><td align="center">20</td><td align="center">2555</td><td align="right">+2559&nbsp;&nbsp;+2588</td></tr>
+<tr><td align="center">3209</td><td align="center">20</td><td align="center">11:59.9</td><td align="right">83.8</td><td align="center">20</td><td align="center">2588</td><td align="right">+2592&nbsp;&nbsp;+2621</td></tr>
+<tr><td align="center">3370</td><td align="center">20</td><td align="center">12:11.0</td><td align="right">104.2</td><td align="center">21</td><td align="center">2749</td><td align="right">+2749&nbsp;&nbsp;+2786</td></tr>
+<tr><td align="center">3473</td><td align="center">20</td><td align="center">11:48.2</td><td align="right">118.4</td><td align="center">20</td><td align="center">2852</td><td align="right">+2856&nbsp;&nbsp;+2885</td></tr>
+<tr><td align="center">3502</td><td align="center">21</td><td align="center">12:10.4</td><td align="right">122.5</td><td align="center">22</td><td align="center">2881</td><td align="right">+2881&nbsp;&nbsp;+2918</td></tr>
+<tr><td align="center">3634</td><td align="center">20</td><td align="center">12:04.5</td><td align="right">142.4</td><td align="center">21</td><td align="center">3013</td><td align="right">+3013&nbsp;&nbsp;+3050</td></tr>
+<tr><td align="center">3667</td><td align="center">20</td><td align="center">12:03.8</td><td align="right">147.6</td><td align="center">21</td><td align="center">3046</td><td align="right">+3046&nbsp;&nbsp;+3083</td></tr></table></td></table>
+
+
+<p>
+
+<p>
+The past breaking years, as being purely astronomical and based on contemporary
+knowledge, may not coincide with the actual Jalaali calendar, used then for 
+astronomical purposes only. Also, the future breaking years 
+of Table&nbsp;<a href="#breaks">II</a> may disappear altogether or new ones will have to be
+introduced depending on real rotation of the Earth (the behaviour of the
+&Delta;T value). The most critical years are listed in Table&nbsp;<a href="#crit">IV</a>, 
+where the date in March (Gregorian calendar) and the predicted Teheran mean 
+time are given along with the assumed &Delta;T value. The table contains
+all the cases that the equinox time is removed from 12:00 Teheran time
+by less than (1 + &Delta;T/10) minutes, where the 1 minute is due to
+uncertainty of the equinox determination and the other term is intended
+to account for 10% error in &Delta;T (an ad hoc error estimate). 
+The Jalaali years indicated in Table&nbsp;<a href="#crit">IV</a>
+are leap years if the equinox time is less than 12:00, otherwise 
+the previous year is leap. The expected change to be introduced to 
+the list of breaking years in case the actual equinox time shifts across 
+the noon point (12:00) due to combined effect of the ephemeris error and 
+a change in &Delta;T, is shown in the last column of this table.
+
+<p>
+It will be noted, that the discussed change affects only the year in question
+(shifting it by one day relative to e.g. Gregorian calendar) and the last day 
+of the previous Jalaali year. Thus the algorithm in the form presented may 
+lose its validity only for some of the future Jalaali years given in 
+Table&nbsp;<a href="#crit">IV</a>. In the worst case, if my estimates of 
+&Delta;T are 
+systematically low, the 10 critical years with equinox greater than 12:00 
+of that table may drop to less then 12:00 and thus the corresponding
+Jalaali years would shift by one day into the previous year, themeselves
+becoming the leap years. Should the &Delta;T be systematically high instead,
+there would be only 7 future years of Table&nbsp;<a href="#crit">IV</a> endangered by 
+an opposite shift.
+
+<p>
+2124 is the nearest doubtful year. 
+The Teheran times of the vernal equinox indicate that in this year the 
+1503 Jalaali year starts on 21 March and not on 20 March just because the 
+calculated equinox time was only about one third of a minute past 12:00
+(see Table&nbsp;<a href="#crit">IV</a>). Thus if &Delta;T will be greater by some 20 
+seconds than predicted in this analysis, this year will become an additional 
+breaking point to be added to the presented algorithm along with another 
+one 37 years later (1540 Jalaali).
+
+<p>
+
+<h2>References</h2>
+
+<dl compact="compact">
+
+<p>
+ <dt>
+Bretagnon P., Simon J.L., Laskar J., 1986, <em>J. Hist. Astron.</em>, <b>17</b>, 39&nbsp;50
+
+<br>
+</dt><dd> <dt>
+McCarthy D.D., Babcock A.K, 1986, <em>Phys. Earth Planet. Interiors</em>, <b>44</b>, 281
+
+<br>
+</dt><dd> <dt>
+Stephenson F.R., Morrison, L.V, 1984, <em>Phil. Trans. Roy. Soc. London</em>, <b>A313</b>, 47</dt><dd></dl>
+
+</dd>
+</dd>
+
+<hr /><small>File translated from
+T<sub><font size="-1">E</font></sub>X
+by <a href="http://hutchinson.belmont.ma.us/tth/">
+T<sub><font size="-1">T</font></sub>H</a>,
+version 3.12 on 19 Aug 2002.</small>
+</html>

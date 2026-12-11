@@ -1,0 +1,111 @@
+# JalCal Algorithm & Authoritative References
+
+## 1. Design Goal
+
+JalCal converts dates directly between the **Gregorian** and **Jalali (Solar Hijri / Persian)** calendars using pure integer calendar arithmetic:
+
+- **No Julian Day Number (JDN) intermediate step**: Dates are never converted to or from JDN, avoiding epoch-offset mistakes and floating-point rounding drift.
+- **No `Date` dependency**: All calculations operate on `(year, month, day)` integer tuples, avoiding timezone and local-midnight shifts.
+- **O(1) time and zero hot-path allocations**: Year metadata, conversions, day-of-year, weekday, week-of-year, day additions, and day differences all run in constant time without intermediate array allocations.
+
+---
+
+## 2. Authoritative References
+
+1. **University of Tehran, Institute of Geophysics — Calendar Center (`https://calendar.ut.ac.ir`)**
+   - Official statutory authority for the Iranian Solar Hijri calendar.
+   - Reference document: *KabiseShamsi1206-1498* (official table of common and leap Solar Hijri years from `1206` to `1498` SH, research by Hojjatoleslam Mehdi Sohrabi under the Calendar Center Council) — archived locally at [docs/references/UT-KabiseShamsi-1206-1498.pdf](references/UT-KabiseShamsi-1206-1498.pdf).
+   - Basis: True astronomical vernal equinox relative to apparent solar noon at the official Iranian reference meridian (`52.5°E`, Iran Standard Time `UTC+03:30`). If the vernal equinox occurs before apparent solar noon, that day is `1 Farvardin` (Nowruz); otherwise `1 Farvardin` is the next day.
+   - Stops at `1498` SH because `1503` SH (`2124` AD) has an equinox within a fraction of a minute of Tehran noon, making longer-range civil predictions sensitive to long-term Earth rotation (`ΔT`).
+
+2. **Kazimierz M. Borkowski (1996)**
+   - *"The Persian calendar for 3000 years"*, *Earth, Moon, and Planets*, Vol. 74, pp. 223–230 (`https://www.astro.uni.torun.pl/~kb/Papers/EMP/PersianC-EMP.htm`) — archived locally at [docs/references/Borkowski-1996-PersianC-EMP.htm](references/Borkowski-1996-PersianC-EMP.htm).
+   - Provides the 20-entry astronomical sub-cycle break table `J_BREAKS` covering Solar Hijri years **`-61..3177`** (`560..3798` AD), matching the University of Tehran's astronomical leap-year sequence across the entire `1206..1498` SH official window with zero discrepancies.
+
+3. **Cross-Verification Sources**
+   - **`https://www.time.ir`**: Public Iranian reference calendar aligned with the Institute of Geophysics Calendar Center.
+   - **Unicode CLDR / ICU (`Intl.DateTimeFormat('en-US-u-ca-persian')`)**: Standard internationalization calendar data verified against `jalcal.js` across every day of `1206..1498` SH (`107,016` days, `0` differences).
+
+---
+
+## 3. Why Pure Fixed-Cycle Rules (Mod-128 / 2820-Year Birashk) Diverged
+
+Pure arithmetic approximations (such as the earlier mod-128 remainder table or Birashk's 2820-year formula) drift from astronomical Nowruz timing at 33-year / 29-year transition boundaries:
+
+- Inside the official University of Tehran `1206..1498` SH window, the earlier mod-128 remainder set disagreed on **16 leap years**, shifting Nowruz and all 365 days of 8 years by 1 day (`1210`, `1214`, `1243`, `1247`, `1276`, `1309`, `1342`, `1375`).
+  - Example: `1374` is common and **`1375` is leap** (`1375-01-01 = 1996-03-20`, `1375-12-30 = 1997-03-20`) per UT, `time.ir`, and ICU; the mod-128 set inverted `1374`/`1375`.
+  - Similarly, `1309` (`1930-03-21`) and `1342` (`1963-03-21`) are 5-year (*khomasi*) leap years in UT, `time.ir`, and ICU, not `1308` / `1341`.
+- Birashk's 2820-year arithmetic formula also diverges in the modern era (notably marking `1403` common and `1404` leap, whereas UT / `time.ir` / JalCal correctly mark **`1403` leap** and **`1404` common**).
+
+---
+
+## 4. Official UT Leap Years (`1206..1498` SH)
+
+All **71 leap years** in the University of Tehran table (with **5-year leap transitions** in bold):
+
+- **1206–1249**: **1210**, 1214, 1218, 1222, 1226, 1230, 1234, 1238, **1243**, 1247
+- **1250–1299**: 1251, 1255, 1259, 1263, 1267, 1271, **1276**, 1280, 1284, 1288, 1292, 1296
+- **1300–1349**: 1300, 1304, **1309**, 1313, 1317, 1321, 1325, 1329, 1333, 1337, **1342**, 1346
+- **1350–1399**: 1350, 1354, 1358, 1362, 1366, 1370, **1375**, 1379, 1383, 1387, 1391, 1395, 1399
+- **1400–1449**: 1403, **1408**, 1412, 1416, 1420, 1424, 1428, 1432, 1436, **1441**, 1445, 1449
+- **1450–1498**: 1453, 1457, 1461, 1465, 1469, **1474**, 1478, 1482, 1486, 1490, 1494, 1498
+
+---
+
+## 5. Mathematical Specification (`jalcal.js`)
+
+### 5.1 Year Metadata (`jalCalInfo(jy)`)
+
+Supported range: `jy ∈ [-61, 3177]`. Break table:
+
+```js
+J_BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178]
+```
+
+1. Corresponding base Gregorian year: `gy = jy + 621`.
+2. Accumulate Jalali leap years from `jp = -61` (`leapJ = -14`) through each break interval `jump = jm - jp` while `jy >= jm`:
+   $$\Delta\text{leapJ} = 8 \left\lfloor \frac{\text{jump}}{33} \right\rfloor_{\text{trunc}} + \left\lfloor \frac{\text{jump} \bmod 33}{4} \right\rfloor_{\text{trunc}}$$
+3. For remainder `n = jy - jp` inside the active break segment:
+   $$\text{leapJ} \mathrel{+}= 8 \left\lfloor \frac{n}{33} \right\rfloor_{\text{trunc}} + \left\lfloor \frac{(n \bmod 33) + 3}{4} \right\rfloor_{\text{trunc}}$$
+   with `+1` adjustment when `(jump % 33) === 4 && (jump - n) === 4`.
+4. Gregorian leap years offset:
+   $$\text{leapG} = \left\lfloor \frac{gy}{4} \right\rfloor_{\text{trunc}} - \left\lfloor \frac{3(\lfloor gy / 100 \rfloor_{\text{trunc}} + 1)}{4} \right\rfloor_{\text{trunc}} - 150$$
+5. Day of March for `1 Farvardin` (`marchDayOfNowruz`):
+   $$\text{march} = 20 + \text{leapJ} - \text{leapG}$$
+   (Ranges across `20..22` over `-61..3177`, accounting for non-leap Gregorian century years such as `2100`, `2200`, `2300`.)
+6. Leap status of `jy`: if `jump - n < 6`, align `n = n - jump + trunc((jump + 4) / 33) * 33`; then `leap = (((n + 1) % 33) - 1) % 4` (with `-1 → 4`), and `isLeap = (leap === 0)`.
+
+### 5.2 Direct Conversions (No JDN)
+
+- **Jalali → Gregorian (`jalaaliToGregorian(jy, jm, jd)`)**:
+  - `jDOY = (jm <= 6) ? (jm - 1) * 31 + jd : 186 + (jm - 7) * 30 + jd`
+  - In `gy = jy + 621`, `March 1` is Gregorian day-of-year `(gYearLen - 305)` where `gYearLen = isGregorianLeap(gy) ? 366 : 365`.
+  - Target Gregorian day-of-year relative to `gy`:
+    $$\text{gDOY} = (\text{gYearLen} - 306) + \text{march} + \text{jDOY} - 1$$
+  - If `gDOY <= gYearLen`, map `(gy, gDOY)` to `(gy, gm, gd)`; otherwise roll over to `(gy + 1, gDOY - gYearLen)`.
+
+- **Gregorian → Jalali (`gregorianToJalaali(gy, gm, gd)`)**:
+  - Compute `gDOY` via static cumulative month offsets `G_MONTH_OFFSETS` + leap adjustment for `gm > 2`.
+  - Compare `gDOY` against `gregorianNewYearDayOfYear(gy - 621, gy) = (isGregorianLeap(gy) ? 60 : 59) + march(gy - 621)`:
+    - If `gDOY >= nwdCurr`: `jy = gy - 621`, `jDOY = gDOY - nwdCurr + 1`.
+    - Otherwise: `jy = gy - 622`, `jDOY = (prevGYearLen - nwdPrev + 1) + gDOY`.
+  - (At the upper boundary `gy - 621 === 3178`, `nwdCurr` is derived directly from `3177` without querying `3178` so all days through `3177-12-29` = `3799-03-19` convert cleanly.)
+
+### 5.3 Day Counts, Arithmetic, Weekday, and Week-of-Year
+
+- **O(1) Cumulative Days & Differences**:
+  - Gregorian days before year `gy`: $365(y) + \lfloor y/4 \rfloor - \lfloor y/100 \rfloor + \lfloor y/400 \rfloor$ where $y = gy - 1$.
+  - Jalali days before year `jy`: $365(jy - 1) + \text{leapJ}(jy)$, satisfying $\text{leapJ}(jy + 1) - \text{leapJ}(jy) = (\text{isJalaaliLeap}(jy) ? 1 : 0)$ across the entire supported range.
+- **Weekday**: Zeller's congruence normalized with positive modulo (`0 = Saturday .. 6 = Friday`).
+- **Week of Year**: Anchored to day 1's weekday (`firstWeekday = (weekday - ((dayOfYear - 1) % 7) + 7) % 7`) with default `weekStart = 0` (Saturday), so weeks begin at `1` on day `1` and increment strictly on `weekday === weekStart`.
+
+---
+
+## 6. Verification Scope (`test2.js`)
+
+- **UT Official Table (`1206..1498` SH)**: All 293 years verified for leap status and Esfand day count.
+- **ICU Cross-Check (`1206..1498` SH)**: All **107,016 days** verified against `Intl.DateTimeFormat('en-US-u-ca-persian')` (`0` differences).
+- **±1,000-Year Exhaustive Suite**:
+  - Jalali **`400..2450` SH** (`2,051` years, `749,112` days): round-trip `J → G → J`, consecutive-day continuity (`addGregorianDays` / `diffGregorianDays`), and Nowruz-to-Nowruz lengths.
+  - Gregorian **`1022..3072` AD** (`2,051` years, `749,113` days): round-trip `G → J → G` and weekday verification against `Date.UTC`.
+- **Full Supported Range (`-61..3177` SH)**: All `3,239` years verified for Nowruz/Esfand-end round-trips and year-length invariants.

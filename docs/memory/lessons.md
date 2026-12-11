@@ -2,33 +2,28 @@
 
 Surprising or costly-to-rediscover findings verified from code, tests, and git history.
 
-## 1. Never Clamp `marchDayOfNowruz(jy)` to `{20, 21}`
-- **Finding**: Clamping `M` to `[20, 21]` breaks bijectivity after Gregorian non-leap century years (`2100`, `2200`, `2300`), where Nowruz shifts to March 19 or March 22.
-- **Evidence**: Commit `f5fd3fb` removed the clamp and added `1581-12-30 -> 2203-03-21` and `1680-12-30 -> 2302-03-21` to `test2.js`; `test2.js` lines 61–77 also expect `2033..2099` Esfand 29 on March 19.
-- **Note**: The inline comment above `marchDayOfNowruz` in `jalcal.js` (`فقط 20 یا 21`) is stale.
+## 1. Never Clamp Nowruz March Day to `{20, 21}`
+- **Finding**: Clamping Nowruz to March `20..21` breaks bijectivity after Gregorian non-leap century years (`2100`, `2200`, `2300`), where Nowruz can fall on March 22.
+- **Evidence**: Commit `f5fd3fb` and `jalCalInfo(jy)` (`march` ranges `20..22` across `-61..3177` SH).
 
-## 2. Node.js Test Runner Performance (`vm.runInThisContext` vs `vm.createContext`)
-- **Finding**: Running `test2.js` inside `vm.createContext` / `vm.runInContext` is dramatically slower (times out past 10s), whereas `vm.runInThisContext` finishes all 366,132 assertions in ~5 seconds.
-- **Cause**: `test2.js` loops exhaustively over `1900..2500` Gregorian and `1300..1700` Jalali, and `marchDayOfNowruz` repeatedly calls global `isJalaaliLeap`/`isGregorianLeap` inside its linear loop, incurring heavy cross-context proxy/lookup overhead under `vm.runInContext`.
+## 2. Upper Boundary Guard in `gregorianToJalaali` (`jy = 3177` / `gy = 3799`)
+- **Finding**: Dates in early `3799` AD (e.g., `3177-12-29` = `3799-03-19`) have `jyCandidate = gy - 621 = 3178`, which is 1 above `J_MAX_YEAR = 3177`. Calling `jalCalInfo(3178)` naively throws `RangeError` for valid `3177` dates.
+- **Solution**: In `gregorianToJalaali`, when `jyCandidate === J_MAX_YEAR + 1`, derive `nwdCurr` from `J_MAX_YEAR` (`3177`) directly so `<= 3799-03-19` converts to `3177`, while `>= 3799-03-20` throws `RangeError`.
 
-## 3. `test2.js` Exits `0` Even When Assertions Fail
-- **Finding**: Line 210 of `test2.js` (`//if (FAIL > 0) { process.exitCode = 1; }`) is commented out.
-- **Impact**: A failing Node.js run will still exit with code `0`; always verify `❌ Failed: 0` in output.
+## 3. Node.js Native ESM Named Exports from Single-File CJS
+- **Finding**: Node.js native `import { ... } from './jalcal.js'` uses `cjs-module-lexer`, which only detects named exports when `module.exports = { ... }` is assigned a direct object literal with static property keys (avoid dynamic loops or computed keys on `module.exports`).
 
-## 4. `README.md` Drift from `jalcal.js`
-- **Function names**: `README.md` documents `isJalaliLeapYear` and `isGregorianLeapYear`; `jalcal.js` defines `isJalaaliLeap` and `isGregorianLeap`.
-- **Input validation**: `README.md` states days are validated against month length and leap years; `jalcal.js` currently performs no input validation and does not throw `RangeError`.
-- **Commented-out examples**: `README.md` contains commented-out ESM/CJS/UMD, `{ jy, jm, jd }` object-return, TypeScript, and `O(1)` claims that do not match `jalcal.js`.
+## 4. `vm.createContext` Realms vs. `node:assert/strict` (`deepEqual`)
+- **Finding**: Arrays returned from a `vm.createContext` sandbox have a different `Array.prototype` than the host Node.js realm, causing `assert.deepStrictEqual` (`node:assert/strict`'s `deepEqual`) to fail unless wrapped in `Array.from(...)`. Also, running huge multi-century loops inside `vm.runInContext` is much slower than `vm.runInThisContext` or direct `node test2.js`.
 
-## 5. Complexity & Year-Range Assumptions in `jalcal.js`
-- `marchDayOfNowruz(jy)` is `O(|jy - 1399|)` (linear walk from anchor year `1399`), not `O(1)`.
-- `diffJalaaliDays` and `diffGregorianDays` loop from year `1` (`O(year)`) and assume positive years (`>= 1`).
-- `isJalaaliLeap(jy)` uses `(jy + 124) % 128` without normalizing negative modulo results (`jy < -124`), unlike the unused `jResidue128(jy)` helper in `jalcal.js`.
+## 5. Mod-128 vs. University of Tehran Official Table (`1206..1498` SH)
+- **Finding**: The legacy mod-128 `J_REMAINDERS` table diverged from the official UT (`calendar.ut.ac.ir`) leap table on 16 years (`1209/1210`, `1213/1214`, `1242/1243`, `1246/1247`, `1275/1276`, `1308/1309`, `1341/1342`, `1374/1375`). Replaced in `jalcal.js` with Borkowski's (1996) `J_BREAKS` table (`0` differences across all `107,016` days of `1206..1498` SH vs. UT and Unicode ICU).
+- **Note**: Beyond `1498` SH, `1503` SH (`2124` AD) has an equinox within a fraction of a minute of Tehran noon, so ICU and Borkowski diverge at `1503` and `1602`.
 
-## 6. Observed Defects in Untested Helpers (`jalcal.js`)
-Neither `getWeekOfYear`/`*DateInfo` nor negative `add*Months` is exercised by `test2.js`:
-- **`weekStart` default mismatch**: `gregorianWeekday` (Zeller) returns `0 = Saturday .. 6 = Friday`, but `getWeekOfYear`, `jalaaliDateInfo`, and `gregorianDateInfo` default `weekStart = 6` with comment `پیش‌فرض=شنبه` (default=Saturday), which actually selects Friday (`6`) instead of Saturday (`0`).
-- **Negative `months` double-decrement in `addJalaaliMonths` / `addGregorianMonths`**: When `months < 0` and `total = (m - 1 + months)` is negative and not a multiple of 12, `Math.floor(total / 12)` already decrements the year, and `if (m <= 0) { m += 12; y--; }` decrements it a second time.
+## 6. Resolved Helper Bugs (Covered by Regression Tests)
+- `addJalaaliMonths` / `addGregorianMonths`: Previously double-decremented the year on negative `months` (`total < 0` not divisible by 12); fixed with `((total % 12) + 12) % 12 + 1`.
+- `getWeekOfYear` / `*DateInfo`: Previously defaulted `weekStart = 6` (Friday) and computed offset from the target day's weekday; fixed to `weekStart = 0` (Saturday) anchored to day 1's weekday.
+- `test2.js` exit code: Previously had `process.exitCode = 1` commented out; now sets `process.exitCode = 1` on failures.
 
-## 7. License Notice Discrepancy
+## 7. Remaining License Notice Discrepancy
 - `LICENSE` and `README.md` state MIT, while `jalcal.js` lines 1–19 contain a GPLv3 header. Do not alter license notices without explicit user instruction.

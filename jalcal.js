@@ -18,22 +18,64 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-// ================== Jalaali & Gregorian Utils (No Date/JDN) ==================
+// ================== Jalaali & Gregorian Utils (No Date / No JDN) ==================
 
-// ---------- Jalaali leap rule (Behrooz–Birashk, remainder mod 128) ----------
-const J_REMAINDERS = new Set([
-  0, 4, 8, 12, 16, 20, 24, 29, 33, 37, 41, 45, 49, 53, 57,
-  62, 66, 70, 74, 78, 82, 86, 90, 95, 99, 103, 107, 111, 115, 119, 124
-]);
-// پرانتزی‌ها فقط برای سال‌های <= 473 اعمال می‌شوند و به «عدد قبل» نگاشت می‌شوند:
-const J_PAREN_REPLACEMENTS = { 25:24, 51:50, 98:97, 120:119 };
+// ---------- Jalaali astronomical break table (Borkowski 1996, aligned with UT 1206..1498) ----------
+const J_MIN_YEAR = -61;
+const J_MAX_YEAR = 3177;
+const J_BREAKS = [
+  -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210,
+  1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178
+];
 
-// افست 124 برای سالِ حسابی (کلید مهم اصلاح!)
-function isJalaaliLeap(jy) {
-  let r = (jy + 124) % 128;
-  if (jy <= 473 && J_PAREN_REPLACEMENTS[r] !== undefined) r = J_PAREN_REPLACEMENTS[r];
-  return J_REMAINDERS.has(r);
+const G_DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const G_MONTH_OFFSETS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+
+/**
+ * Computes Jalaali year metadata in O(1) without Julian Day Numbers.
+ * Valid for Jalaali years -61..3177.
+ */
+function jalCalInfo(jy) {
+  if (!Number.isInteger(jy) || jy < J_MIN_YEAR || jy > J_MAX_YEAR) {
+    throw new RangeError('Jalaali year out of supported range (' + J_MIN_YEAR + '..' + J_MAX_YEAR + '): ' + jy);
+  }
+
+  const gy = jy + 621;
+  let leapJ = -14;
+  let jp = J_BREAKS[0];
+  let jm = 0;
+  let jump = 0;
+
+  for (let i = 1; i < J_BREAKS.length; i++) {
+    jm = J_BREAKS[i];
+    jump = jm - jp;
+    if (jy < jm) break;
+    leapJ += Math.trunc(jump / 33) * 8 + Math.trunc((jump % 33) / 4);
+    jp = jm;
+  }
+
+  let n = jy - jp;
+  leapJ += Math.trunc(n / 33) * 8 + Math.trunc(((n % 33) + 3) / 4);
+  if ((jump % 33) === 4 && (jump - n) === 4) {
+    leapJ += 1;
+  }
+
+  const leapG = Math.trunc(gy / 4) - Math.trunc((Math.trunc(gy / 100) + 1) * 3 / 4) - 150;
+  const march = 20 + leapJ - leapG;
+
+  if (jump - n < 6) {
+    n = n - jump + Math.trunc((jump + 4) / 33) * 33;
+  }
+  let leap = (((n + 1) % 33) - 1) % 4;
+  if (leap === -1) leap = 4;
+
+  return { isLeap: leap === 0, gy, march, leapJ };
 }
+
+function isJalaaliLeap(jy) {
+  return jalCalInfo(jy).isLeap;
+}
+const isJalaliLeapYear = isJalaaliLeap;
 
 function daysInJalaaliMonth(jy, jm) {
   if (jm <= 6) return 31;
@@ -42,207 +84,215 @@ function daysInJalaaliMonth(jy, jm) {
 }
 
 function jalaaliDayOfYear(jy, jm, jd) {
-  return (jm <= 6) ? (jm - 1) * 31 + jd : 6 * 31 + (jm - 7) * 30 + jd;
+  return (jm <= 6) ? (jm - 1) * 31 + jd : 186 + (jm - 7) * 30 + jd;
+}
+
+function jalaaliDayOfYearToDate(jy, jDOY) {
+  if (jDOY <= 186) {
+    const jm = Math.ceil(jDOY / 31);
+    return [jy, jm, jDOY - (jm - 1) * 31];
+  }
+  const t = jDOY - 186;
+  const jm = Math.ceil(t / 30) + 6;
+  return [jy, jm, t - (jm - 7) * 30];
 }
 
 // ---------- Gregorian basics ----------
-const G_DAYS_IN_MONTH = [31,28,31,30,31,30,31,31,30,31,30,31];
+function isGregorianLeap(gy) {
+  return (gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0);
+}
+const isGregorianLeapYear = isGregorianLeap;
 
-// کمک‌تابع: روزهای ماه‌های میلادی برای سال مشخص
+function daysInGregorianMonth(gy, gm) {
+  if (gm === 2) return isGregorianLeap(gy) ? 29 : 28;
+  return G_DAYS_IN_MONTH[gm - 1];
+}
+
 function gregorianMonthDaysOf(year) {
   const a = G_DAYS_IN_MONTH.slice();
   if (isGregorianLeap(year)) a[1] = 29;
   return a;
 }
 
-function isGregorianLeap(gy) {
-  return (gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0);
-}
-
 function gregorianDayOfYear(gy, gm, gd) {
-  const dim = G_DAYS_IN_MONTH.slice();
-  if (isGregorianLeap(gy)) dim[1] = 29;
-  let d = gd;
-  for (let i = 0; i < gm - 1; i++) d += dim[i];
-  return d; // 1..365/366
+  return G_MONTH_OFFSETS[gm - 1] + gd + (gm > 2 && isGregorianLeap(gy) ? 1 : 0);
 }
 
-
-// ---------- Conversions ----------
-// Jalaali -> Gregorian
-function jResidue128(jy) {
-  let r = (jy + 124) % 128;
-  if (r < 0) r += 128;
-  if (jy <= 473) {
-    const P = { 25:24, 51:50, 98:97, 120:119 };
-    if (P[r] !== undefined) r = P[r];
+function gregorianDayOfYearToDate(gy, gDOY) {
+  if (gDOY <= 31) return [gy, 1, gDOY];
+  const feb = isGregorianLeap(gy) ? 29 : 28;
+  let d = gDOY - 31;
+  if (d <= feb) return [gy, 2, d];
+  d -= feb;
+  for (let m = 2; m < 12; m++) {
+    const dim = G_DAYS_IN_MONTH[m];
+    if (d <= dim) return [gy, m + 1, d];
+    d -= dim;
   }
-  return r;
+  return [gy, 12, d];
 }
 
-// نوروزِ سالِ jy در مارسِ سالِ میلادی (jy+621): فقط 20 یا 21
-// لنگر: 1399-01-01 = 2020-03-20 ⇒ M(1399)=20
+// ---------- Validation ----------
+function isValidJalaaliDate(jy, jm, jd) {
+  if (!Number.isInteger(jy) || !Number.isInteger(jm) || !Number.isInteger(jd)) return false;
+  if (jy < J_MIN_YEAR || jy > J_MAX_YEAR || jm < 1 || jm > 12 || jd < 1) return false;
+  return jd <= daysInJalaaliMonth(jy, jm);
+}
+
+function isValidGregorianDate(gy, gm, gd) {
+  if (!Number.isInteger(gy) || !Number.isInteger(gm) || !Number.isInteger(gd)) return false;
+  if (gm < 1 || gm > 12 || gd < 1) return false;
+  return gd <= daysInGregorianMonth(gy, gm);
+}
+
+// ---------- Conversions (Direct O(1), no JDN) ----------
+// Day in March of Gregorian year (jy + 621) on which 1 Farvardin of Jalaali year jy falls.
 function marchDayOfNowruz(jy) {
-  let y = 1399;
-  let M = 20;
-
-  if (jy === y) return M;
-
-  if (jy > y) {
-    for (let k = y; k < jy; k++) {
-      const L = isJalaaliLeap(k) ? 366 : 365;
-      const gNext = k + 622; // سال گریگوریِ بعدی
-      const delta = L - 365 - (isGregorianLeap(gNext) ? 1 : 0);
-      M += delta; // ❗️بدون هیچ clamp
-    }
-    return M;
-  } else {
-    for (let k = y - 1; k >= jy; k--) {
-      const L = isJalaaliLeap(k) ? 366 : 365;
-      const gNext = k + 622;
-      const delta = L - 365 - (isGregorianLeap(gNext) ? 1 : 0);
-      M -= delta; // M(k) = M(k+1) - delta، ❗️بدون clamp
-    }
-    return M;
-  }
+  return jalCalInfo(jy).march;
 }
 
-
-
-
-
-// روزِ سال گریگوری که نوروزِ سالِ jy در آن می‌افتد
+// 1-based Gregorian day-of-year on which 1 Farvardin of Jalaali year jy falls in gyRef.
 function gregorianNewYearDayOfYear(jy, gyRef) {
-  const feb = isGregorianLeap(gyRef) ? 29 : 28;
-  return 31 + feb + marchDayOfNowruz(jy);
+  return (isGregorianLeap(gyRef) ? 60 : 59) + jalCalInfo(jy).march;
 }
 
-// Jalaali -> Gregorian (اصلاحِ کاملِ عبور از دسامبر به ژانویه)
+// Jalaali -> Gregorian
 function jalaaliToGregorian(jy, jm, jd) {
-  // سال میلادی‌ای که نوروزِ این سال جلالی در آن قرار می‌گیرد
-  let gy = jy + 621;
+  const info = jalCalInfo(jy);
+  const gy = info.gy;
+  const gYearLen = isGregorianLeap(gy) ? 366 : 365;
+  const jDOY = (jm <= 6) ? (jm - 1) * 31 + jd : 186 + (jm - 7) * 30 + jd;
+  // March 1 is day (gYearLen - 305), so March `march` is day (gYearLen - 306 + march).
+  const gDOY = (gYearLen - 306) + info.march + jDOY - 1;
 
-  // روزِ سالِ جلالی (۱..۳۶۵/۳۶۶)
-  const jDOY = jalaaliDayOfYear(jy, jm, jd);
-
-  // از روز مارس (۲۰/۲۱) شروع می‌کنیم
-  let d = marchDayOfNowruz(jy) + jDOY - 1; // شمارنده‌ی «روز از مارس»
-  let m = 2;                                // ایندکس ماه: 0=Jan ... 2=Mar
-
-  // آرایه‌ی روزهای ماه‌ها برای همین سال میلادی
-  let dim = gregorianMonthDaysOf(gy);
-
-  // از مارس تا دسامبر می‌رویم؛ اگر تمام شد، سال +1 و از ژانویه ادامه می‌دهیم
-  while (true) {
-    if (d <= dim[m]) {
-      // در همین ماه جا می‌گیرد
-      const gm = m + 1;
-      const gd = d;
-      return [gy, gm, gd];
-    }
-    // از این ماه عبور می‌کنیم
-    d -= dim[m];
-    m++;
-
-    // عبور از دسامبر -> ژانویه سال بعد
-    if (m >= 12) {
-      m = 0;
-      gy += 1;
-      dim = gregorianMonthDaysOf(gy);
-    }
+  if (gDOY <= gYearLen) {
+    return gregorianDayOfYearToDate(gy, gDOY);
   }
+  return gregorianDayOfYearToDate(gy + 1, gDOY - gYearLen);
 }
-
-
 
 // Gregorian -> Jalaali
 function gregorianToJalaali(gy, gm, gd) {
   const gDOY = gregorianDayOfYear(gy, gm, gd);
   const jyCandidate = gy - 621;
 
-  // نوروز سال jyCandidate در همین سال گریگوری gy
+  if (jyCandidate === J_MAX_YEAR + 1) {
+    const prevGYear = gy - 1;
+    const prevGTotal = isGregorianLeap(prevGYear) ? 366 : 365;
+    const nwdPrev = gregorianNewYearDayOfYear(J_MAX_YEAR, prevGYear);
+    const nwdCurr = nwdPrev + (isJalaaliLeap(J_MAX_YEAR) ? 366 : 365) - prevGTotal;
+    if (gDOY < nwdCurr) {
+      return jalaaliDayOfYearToDate(J_MAX_YEAR, (prevGTotal - nwdPrev + 1) + gDOY);
+    }
+    throw new RangeError('Jalaali year out of supported range (' + J_MIN_YEAR + '..' + J_MAX_YEAR + '): ' + jyCandidate);
+  }
+
   const nwdCurr = gregorianNewYearDayOfYear(jyCandidate, gy);
 
   let jy, jDOY;
   if (gDOY >= nwdCurr) {
-    // از نوروز همین سال جلالی (در همین gy) به بعد
     jy = jyCandidate;
     jDOY = gDOY - nwdCurr + 1;
   } else {
-    // قبل از نوروز همین سال جلالی: جزو سال جلالی قبل است
     jy = jyCandidate - 1;
     const prevTotal = isGregorianLeap(gy - 1) ? 366 : 365;
     const nwdPrev = gregorianNewYearDayOfYear(jy, gy - 1);
-    // فاصله از نوروزِ سال قبل (در gy-1) تا انتهای آن سال + روزسال جاری
     jDOY = (prevTotal - nwdPrev + 1) + gDOY;
   }
 
-  let jm, jd;
-  if (jDOY <= 186) {
-    jm = Math.ceil(jDOY / 31);
-    jd = jDOY - (jm - 1) * 31;
-  } else {
-    const t = jDOY - 186;
-    jm = Math.ceil(t / 30) + 6;
-    jd = t - (jm - 7) * 30;
-  }
-  return [jy, jm, jd];
+  return jalaaliDayOfYearToDate(jy, jDOY);
 }
 
 // ---------- Weekday (0=شنبه ... 6=جمعه) ----------
 function gregorianWeekday(gy, gm, gd) {
-  // Zeller's congruence (returns 0=Saturday)
+  // Zeller's congruence (returns 0=Saturday .. 6=Friday)
   if (gm < 3) { gm += 12; gy -= 1; }
-  const K = gy % 100;
+  const K = ((gy % 100) + 100) % 100;
   const J = Math.floor(gy / 100);
-  return (gd + Math.floor(13 * (gm + 1) / 5) + K + Math.floor(K / 4) + Math.floor(J / 4) + 5 * J) % 7;
+  const h = gd + Math.floor(13 * (gm + 1) / 5) + K + Math.floor(K / 4) + Math.floor(J / 4) + 5 * J;
+  return ((h % 7) + 7) % 7;
 }
 
 function jalaaliWeekday(jy, jm, jd) {
-  const [gy, gm, gd] = jalaaliToGregorian(jy, jm, jd);
-  return gregorianWeekday(gy, gm, gd); // 0=شنبه ... 6=جمعه
+  const g = jalaaliToGregorian(jy, jm, jd);
+  return gregorianWeekday(g[0], g[1], g[2]);
 }
 
 // ---------- Day-of-year & Week-of-year ----------
-function getWeekOfYear(dayOfYear, weekday, weekStart = 6 /* 0=شنبه ... 6=جمعه; پیش‌فرض=شنبه */) {
-  // weekday هم با همان نگاشت 0=شنبه ... 6=جمعه
-  const offset = (weekday - weekStart + 7) % 7;
-  return Math.floor((dayOfYear + offset - 1) / 7) + 1;
+function getWeekOfYear(dayOfYear, weekday, weekStart = 0 /* 0=شنبه ... 6=جمعه; پیش‌فرض=شنبه */) {
+  // Anchor week numbering to the weekday of day 1 of the year so weeks only advance on `weekStart`.
+  const firstWeekday = (weekday - ((dayOfYear - 1) % 7) + 7) % 7;
+  const firstOffset = (firstWeekday - weekStart + 7) % 7;
+  return Math.floor((dayOfYear - 1 + firstOffset) / 7) + 1;
 }
 
-function jalaaliDateInfo(jy, jm, jd, weekStart = 6) {
+function jalaaliDateInfo(jy, jm, jd, weekStart = 0) {
   const weekday = jalaaliWeekday(jy, jm, jd);
   const dayOfYear = jalaaliDayOfYear(jy, jm, jd);
   const weekOfYear = getWeekOfYear(dayOfYear, weekday, weekStart);
   return { weekday, dayOfYear, weekOfYear };
 }
 
-function gregorianDateInfo(gy, gm, gd, weekStart = 6) {
+function gregorianDateInfo(gy, gm, gd, weekStart = 0) {
   const weekday = gregorianWeekday(gy, gm, gd);
   const dayOfYear = gregorianDayOfYear(gy, gm, gd);
   const weekOfYear = getWeekOfYear(dayOfYear, weekday, weekStart);
   return { weekday, dayOfYear, weekOfYear };
 }
 
-// ---------- Add/Subtract: Jalaali ----------
+// ---------- Cumulative day counts & differences (O(1)) ----------
+function gregorianDaysBeforeYear(gy) {
+  const y = gy - 1;
+  return 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400);
+}
+
+function jalaaliDaysBeforeYear(jy) {
+  return 365 * (jy - 1) + jalCalInfo(jy).leapJ;
+}
+
+function diffJalaaliDays(jy1, jm1, jd1, jy2, jm2, jd2) {
+  const d1 = jalaaliDaysBeforeYear(jy1) + jalaaliDayOfYear(jy1, jm1, jd1);
+  const d2 = jalaaliDaysBeforeYear(jy2) + jalaaliDayOfYear(jy2, jm2, jd2);
+  return d1 - d2;
+}
+
+function diffGregorianDays(gy1, gm1, gd1, gy2, gm2, gd2) {
+  const d1 = gregorianDaysBeforeYear(gy1) + gregorianDayOfYear(gy1, gm1, gd1);
+  const d2 = gregorianDaysBeforeYear(gy2) + gregorianDayOfYear(gy2, gm2, gd2);
+  return d1 - d2;
+}
+
+// ---------- Add/Subtract: Jalaali (O(1)) ----------
 function addJalaaliDays(jy, jm, jd, days) {
-  jd += days;
-  while (jd > daysInJalaaliMonth(jy, jm)) {
-    jd -= daysInJalaaliMonth(jy, jm);
-    jm++; if (jm > 12) { jm = 1; jy++; }
+  const targetDOY = jalaaliDayOfYear(jy, jm, jd) + days;
+  if (targetDOY >= 1 && targetDOY <= 365) {
+    return jalaaliDayOfYearToDate(jy, targetDOY);
   }
-  while (jd <= 0) {
-    jm--; if (jm < 1) { jm = 12; jy--; }
-    jd += daysInJalaaliMonth(jy, jm);
+
+  const absDay = jalaaliDaysBeforeYear(jy) + targetDOY;
+  let yEst = Math.floor((absDay - 1) / 365.24219858156) + 1;
+  if (yEst < J_MIN_YEAR) yEst = J_MIN_YEAR;
+  else if (yEst > J_MAX_YEAR) yEst = J_MAX_YEAR;
+
+  while (yEst > J_MIN_YEAR && absDay <= jalaaliDaysBeforeYear(yEst)) {
+    yEst--;
   }
-  return [jy, jm, jd];
+  while (yEst < J_MAX_YEAR && absDay > jalaaliDaysBeforeYear(yEst + 1)) {
+    yEst++;
+  }
+
+  const doy = absDay - jalaaliDaysBeforeYear(yEst);
+  const maxDoy = isJalaaliLeap(yEst) ? 366 : 365;
+  if (doy < 1 || doy > maxDoy) {
+    throw new RangeError('Resulting Jalaali date out of supported range (' + J_MIN_YEAR + '..' + J_MAX_YEAR + ')');
+  }
+  return jalaaliDayOfYearToDate(yEst, doy);
 }
 
 function addJalaaliMonths(jy, jm, jd, months) {
-  let total = jm - 1 + months;
+  const total = (jm - 1) + months;
   jy += Math.floor(total / 12);
-  jm = (total % 12) + 1;
-  if (jm <= 0) { jm += 12; jy--; }
+  jm = ((total % 12) + 12) % 12 + 1;
   const dim = daysInJalaaliMonth(jy, jm);
   if (jd > dim) jd = dim;
   return [jy, jm, jd];
@@ -255,65 +305,136 @@ function addJalaaliYears(jy, jm, jd, years) {
   return [jy, jm, jd];
 }
 
-// ---------- Add/Subtract: Gregorian ----------
+// ---------- Add/Subtract: Gregorian (O(1)) ----------
 function addGregorianDays(gy, gm, gd, days) {
-  const dim = G_DAYS_IN_MONTH.slice();
-  gd += days;
-  if (isGregorianLeap(gy)) dim[1] = 29;
+  const targetDOY = gregorianDayOfYear(gy, gm, gd) + days;
+  if (targetDOY >= 1 && targetDOY <= 365) {
+    return gregorianDayOfYearToDate(gy, targetDOY);
+  }
 
-  while (gd > dim[gm - 1]) {
-    gd -= dim[gm - 1];
-    gm++; if (gm > 12) { gm = 1; gy++; dim[1] = isGregorianLeap(gy) ? 29 : 28; }
+  const absDay = gregorianDaysBeforeYear(gy) + targetDOY;
+  let yEst = Math.floor((absDay - 1) / 365.2425) + 1;
+
+  while (absDay <= gregorianDaysBeforeYear(yEst)) {
+    yEst--;
   }
-  while (gd <= 0) {
-    gm--; if (gm < 1) { gm = 12; gy--; dim[1] = isGregorianLeap(gy) ? 29 : 28; }
-    gd += G_DAYS_IN_MONTH[gm - 1] + (gm === 2 && isGregorianLeap(gy) ? 1 : 0);
+  while (absDay > gregorianDaysBeforeYear(yEst + 1)) {
+    yEst++;
   }
-  return [gy, gm, gd];
+
+  return gregorianDayOfYearToDate(yEst, absDay - gregorianDaysBeforeYear(yEst));
 }
 
 function addGregorianMonths(gy, gm, gd, months) {
-  let total = gm - 1 + months;
+  const total = (gm - 1) + months;
   gy += Math.floor(total / 12);
-  gm = (total % 12) + 1;
-  if (gm <= 0) { gm += 12; gy--; }
-  const dim = G_DAYS_IN_MONTH.slice();
-  if (isGregorianLeap(gy)) dim[1] = 29;
-  if (gd > dim[gm - 1]) gd = dim[gm - 1];
+  gm = ((total % 12) + 12) % 12 + 1;
+  const dim = daysInGregorianMonth(gy, gm);
+  if (gd > dim) gd = dim;
   return [gy, gm, gd];
 }
 
 function addGregorianYears(gy, gm, gd, years) {
   gy += years;
-  const dim = G_DAYS_IN_MONTH.slice();
-  if (isGregorianLeap(gy)) dim[1] = 29;
-  if (gd > dim[gm - 1]) gd = dim[gm - 1];
+  const dim = daysInGregorianMonth(gy, gm);
+  if (gd > dim) gd = dim;
   return [gy, gm, gd];
 }
 
-// ---------- Differences in days ----------
-function diffJalaaliDays(jy1, jm1, jd1, jy2, jm2, jd2) {
-  // تبدیل به "روز مطلق" از سال 1
-  function yearDaysToStart(jy) {
-    let s = 0;
-    for (let y = 1; y < jy; y++) s += isJalaaliLeap(y) ? 366 : 365;
-    return s;
-  }
-  const d1 = yearDaysToStart(jy1) + jalaaliDayOfYear(jy1, jm1, jd1);
-  const d2 = yearDaysToStart(jy2) + jalaaliDayOfYear(jy2, jm2, jd2);
-  return d1 - d2;
+// ---------- Single-file universal module & global exports ----------
+if (typeof module === 'object' && typeof module.exports === 'object') {
+  module.exports = {
+    isJalaaliLeap,
+    isJalaliLeapYear,
+    isGregorianLeap,
+    isGregorianLeapYear,
+    daysInJalaaliMonth,
+    daysInGregorianMonth,
+    jalaaliDayOfYear,
+    gregorianDayOfYear,
+    gregorianMonthDaysOf,
+    marchDayOfNowruz,
+    gregorianNewYearDayOfYear,
+    jalaaliToGregorian,
+    gregorianToJalaali,
+    gregorianWeekday,
+    jalaaliWeekday,
+    getWeekOfYear,
+    jalaaliDateInfo,
+    gregorianDateInfo,
+    addJalaaliDays,
+    addJalaaliMonths,
+    addJalaaliYears,
+    addGregorianDays,
+    addGregorianMonths,
+    addGregorianYears,
+    diffJalaaliDays,
+    diffGregorianDays,
+    isValidJalaaliDate,
+    isValidGregorianDate,
+  };
+} else if (typeof define === 'function' && define.amd) {
+  define(function () {
+    return {
+      isJalaaliLeap,
+      isJalaliLeapYear,
+      isGregorianLeap,
+      isGregorianLeapYear,
+      daysInJalaaliMonth,
+      daysInGregorianMonth,
+      jalaaliDayOfYear,
+      gregorianDayOfYear,
+      gregorianMonthDaysOf,
+      marchDayOfNowruz,
+      gregorianNewYearDayOfYear,
+      jalaaliToGregorian,
+      gregorianToJalaali,
+      gregorianWeekday,
+      jalaaliWeekday,
+      getWeekOfYear,
+      jalaaliDateInfo,
+      gregorianDateInfo,
+      addJalaaliDays,
+      addJalaaliMonths,
+      addJalaaliYears,
+      addGregorianDays,
+      addGregorianMonths,
+      addGregorianYears,
+      diffJalaaliDays,
+      diffGregorianDays,
+      isValidJalaaliDate,
+      isValidGregorianDate,
+    };
+  });
+} else if (typeof globalThis !== 'undefined') {
+  globalThis.JalCal = {
+    isJalaaliLeap,
+    isJalaliLeapYear,
+    isGregorianLeap,
+    isGregorianLeapYear,
+    daysInJalaaliMonth,
+    daysInGregorianMonth,
+    jalaaliDayOfYear,
+    gregorianDayOfYear,
+    gregorianMonthDaysOf,
+    marchDayOfNowruz,
+    gregorianNewYearDayOfYear,
+    jalaaliToGregorian,
+    gregorianToJalaali,
+    gregorianWeekday,
+    jalaaliWeekday,
+    getWeekOfYear,
+    jalaaliDateInfo,
+    gregorianDateInfo,
+    addJalaaliDays,
+    addJalaaliMonths,
+    addJalaaliYears,
+    addGregorianDays,
+    addGregorianMonths,
+    addGregorianYears,
+    diffJalaaliDays,
+    diffGregorianDays,
+    isValidJalaaliDate,
+    isValidGregorianDate,
+  };
 }
-
-function diffGregorianDays(gy1, gm1, gd1, gy2, gm2, gd2) {
-  function toDays(gy, gm, gd) {
-    let s = 0;
-    for (let y = 1; y < gy; y++) s += isGregorianLeap(y) ? 366 : 365;
-    const dim = G_DAYS_IN_MONTH.slice();
-    if (isGregorianLeap(gy)) dim[1] = 29;
-    for (let m = 0; m < gm - 1; m++) s += dim[m];
-    return s + gd;
-  }
-  return toDays(gy1, gm1, gd1) - toDays(gy2, gm2, gd2);
-}
-
-

@@ -1,3 +1,7 @@
+if (typeof gregorianToJalaali === 'undefined' && typeof require === 'function') {
+  Object.assign(globalThis, require('./jalcal.js'));
+}
+
 // ================== Quick self-tests ==================
             console.log("Leap Jalaali (should be true): 1399, 1403, 1408");
             console.log(isJalaaliLeap(1399), isJalaaliLeap(1403), isJalaaliLeap(1408));
@@ -19,8 +23,8 @@
             console.log("J→G 1403-01-01 → 2024-03-20");
             console.log(jalaaliToGregorian(1403,1,1));  // [2024,3,20]
 
-            console.log("Week/day-of-year examples (weekStart=6=شنبه)");
-            console.log(jalaaliDateInfo(1404,6,1,6), gregorianDateInfo(2025,8,23,6));
+            console.log("Week/day-of-year examples (weekStart=0=شنبه)");
+            console.log(jalaaliDateInfo(1404,6,1,0), gregorianDateInfo(2025,8,23,0));
 
             console.log("Add/Sub Jalaali days around Nowruz:");
             console.log(addJalaaliDays(1403,12,30, +1)); // 1404/01/01

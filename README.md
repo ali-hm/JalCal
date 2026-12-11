@@ -1,50 +1,58 @@
 # JalCal
 
-A tiny, fast, dependency‑free JavaScript library for converting dates **between Gregorian and Jalali (Persian)** calendars **without** going through Julian Day Numbers (JDN).
+A tiny, fast, dependency‑free single‑file JavaScript library for converting dates **between Gregorian and Jalali (Solar Hijri / Persian)** calendars **without** going through Julian Day Numbers (JDN) or JavaScript `Date`.
 
-By avoiding the JDN bridge, JalCal sidesteps common off‑by‑one and leap‑year edge cases that affect many libraries, especially around **Esfand 30** and Gregorian leap days.
+By avoiding the JDN bridge and `Date` timezone shifts, JalCal sidesteps common off‑by‑one and leap‑year edge cases while running in **O(1)** time.
 
 ---
 
 ## ✨ Features
-- ✅ **Direct** Gregorian ⇄ Jalali conversion (no JDN)
-- 🧪 Correct handling of **leap years** (both calendars)
-- 🔁 Deterministic **round‑trip** conversions
-- 🧩 Zero dependencies, tiny footprint
-- 🕒 Works in Node.js, browsers, and modern bundlers
-- 🔒 Pure functions, immutable results
-
-> Note: Function names follow the library’s public API: `gregorianToJalaali(gy, gm, gd)` and `jalaaliToGregorian(jy, jm, jd)`.
+- ✅ **Direct O(1)** Gregorian ⇄ Jalali conversion (no JDN, no `Date`)
+- 🔭 Aligned with the **University of Tehran Institute of Geophysics** (`calendar.ut.ac.ir`) official `1206..1498` SH leap table, **`time.ir`**, and **Borkowski (1996)** across `-61..3177` SH
+- 🧪 Tested across **2,051 years** (`400..2450` SH / `1022..3072` AD — ±1,000 years past and future) plus all `107,016` days of `1206..1498` SH against Unicode ICU
+- 📦 **Single‑file universal module**: works via `<script>` globals, `window.JalCal`, CommonJS `require`, Node.js native ESM `import`, and AMD `define`
+- 🧩 Zero runtime or build dependencies
+- 🔒 Pure functions, array/object outputs
 
 ---
 
-## Installation
+## Installation & Import
 
-<!-- ```bash
-# Option A) Install from npm (if published)
-# npm
-npm install jalcal
-# pnpm
-pnpm add jalcal
-# yarn
-yarn add jalcal -->
+Copy [jalcal.js](jalcal.js) into your project and load it directly in any environment:
 
-# Option A) Use directly from source (GitHub clone or single-file copy)
-# Place the JS file in your project and import it locally
-<!--```
-
-### Import
 ```js
-// ESM (recommended)
-import { gregorianToJalaali, jalaaliToGregorian, isJalaliLeapYear, isGregorianLeapYear } from "jalcal";
+// ESM (Node.js / modern bundlers)
+import {
+  gregorianToJalaali,
+  jalaaliToGregorian,
+  isJalaaliLeap,
+  isJalaliLeapYear,
+  isGregorianLeap,
+  isValidJalaaliDate,
+} from "./jalcal.js";
 
+// Or default import
+import JalCal from "./jalcal.js";
+```
+
+```js
 // CommonJS
-const { gregorianToJalaali, jalaaliToGregorian, isJalaliLeapYear, isGregorianLeapYear } = require("jalcal");
+const {
+  gregorianToJalaali,
+  jalaaliToGregorian,
+  isJalaaliLeap,
+  isGregorianLeap,
+} = require("./jalcal.js");
+```
 
-// Browser (UMD)
-// <script src="/path/to/jalcal.umd.js"></script>
-// window.JalCal.gregorianToJalaali(...)
-``` -->
+```html
+<!-- Browser (<script>): exposes bare global functions AND window.JalCal -->
+<script src="./jalcal.js"></script>
+<script>
+  const j = gregorianToJalaali(2025, 3, 21); // [1404, 1, 1]
+  const g = window.JalCal.jalaaliToGregorian(1403, 12, 30); // [2025, 3, 20]
+</script>
+```
 
 ---
 
@@ -57,7 +65,7 @@ const j = gregorianToJalaali(2025, 3, 21);
 
 // Convert Jalali parts to Gregorian parts
 const g = jalaaliToGregorian(1403, 12, 30); // Esfand 30 (leap year in Jalali)
-// => [2025, 3, 20 ]
+// => [ 2025, 3, 20 ]
 
 // Build a JS Date from the Gregorian result
 const date = new Date(g[0], g[1] - 1, g[2]);
@@ -67,204 +75,81 @@ const date = new Date(g[0], g[1] - 1, g[2]);
 
 ## API
 
-### `gregorianToJalaali(gy, gm, gd)`
-Converts a Gregorian date to Jalali (Persian) date parts.
+### Conversion
 
-**Parameters**
-- `gy`: Gregorian year
-- `gm`: Gregorian month `1..12`
-- `gd`: Gregorian day `1..31`
-
-**Returns**
-- `[ jy, jm, jd ]`
-
-**Examples**
-```js
-gregorianToJalaali(2024, 2, 29); // 2024‑02‑29 (Gregorian leap day)
-// => [1402, 12, 10 ]
-
-gregorianToJalaali(2016, 3, 20);
-// => [ 1395, 1, 1 ]
-```
-
----
-
-### `jalaaliToGregorian(jy, jm, jd)`
-Converts a Jalali date to Gregorian date parts.
-
-**Parameters**
-- `jy`: Jalali year (e.g., 1403)
-- `jm`: Jalali month `1..12`
-- `jd`: Jalali day `1..31` (validated per month & leap year)
-
-**Returns**
-- `[ gy, gm, gd ]`  (1‑based month)
-
-**Examples**
-```js
-jalaaliToGregorian(1399, 12, 30);  // Esfand 30 (Jalali leap year)
-// => [2021, 3, 20 ]
-
-// End‑of‑month safety
-const g = jalaaliToGregorian(1402, 6, 31);
-const native = new Date(g[0], g[1] - 1, g[2]);
-```
-
----
-
-### `isJalaliLeapYear(jy)`
-Returns `true` if `jy` is a leap year in the Jalali calendar.
+#### `gregorianToJalaali(gy, gm, gd)`
+Converts a Gregorian date (`gm` in `1..12`, `gd` in `1..31`) to `[jy, jm, jd]`.
 
 ```js
-isJalaliLeapYear(1399); // true
-isJalaliLeapYear(1400); // false
+gregorianToJalaali(2024, 2, 29); // => [ 1402, 12, 10 ]
+gregorianToJalaali(1996, 3, 20); // => [ 1375, 1, 1 ]
 ```
 
-### `isGregorianLeapYear(gy)`
-Returns `true` if `gy` is a leap year in the Gregorian calendar.
+#### `jalaaliToGregorian(jy, jm, jd)`
+Converts a Jalali date (`jy` in `-61..3177`, `jm` in `1..12`, `jd` in `1..31`) to `[gy, gm, gd]`.
 
 ```js
-isGregorianLeapYear(2024); // true
-isGregorianLeapYear(2100); // false
+jalaaliToGregorian(1375, 12, 30); // => [ 1997, 3, 20 ]
+jalaaliToGregorian(1399, 12, 30); // => [ 2021, 3, 20 ]
+jalaaliToGregorian(1408, 12, 30); // => [ 2030, 3, 20 ]
 ```
 
----
+### Leap Years, Month Lengths, & Validation
 
-## Algorithm & correctness
-JalCal implements the **Behrooz–Birashk** civil Jalali leap‑year rule using a **mod‑128 remainder** method (no Julian Day bridge). In practice, this yields a stable 33‑year leap cadence with periodic adjustments encoded by the mod‑128 remainder, matching the modern civil calendar in software and government systems. The implementation is purely integer arithmetic and is deterministic.
+- `isJalaaliLeap(jy)` *(alias: `isJalaliLeapYear(jy)`)* — Returns `true` if Jalali year `jy` is leap.
+- `isGregorianLeap(gy)` *(alias: `isGregorianLeapYear(gy)`)* — Returns `true` if Gregorian year `gy` is leap.
+- `daysInJalaaliMonth(jy, jm)` — Returns days in Jalali month `jm` (`29`, `30`, or `31`).
+- `daysInGregorianMonth(gy, gm)` — Returns days in Gregorian month `gm` (`28`, `29`, `30`, or `31`).
+- `isValidJalaaliDate(jy, jm, jd)` — Returns `true` for valid integer Jalali dates in `-61..3177`.
+- `isValidGregorianDate(gy, gm, gd)` — Returns `true` for valid integer Gregorian dates.
+- `marchDayOfNowruz(jy)` — Day of March (`20..22`) on which `1 Farvardin` of `jy` falls in `jy + 621`.
+- `gregorianNewYearDayOfYear(jy, gyRef)` — 1‑based Gregorian day-of-year of `1 Farvardin jy`.
 
-**Proven window**: The algorithm and implementation have been **validated for all Jalali years `1300..1700`** via exhaustive tests and anchor‑date checks (see Testing).
+### Day-of-Year, Weekday, & Date Arithmetic
 
----
-
-## Why not Julian Day Numbers?
-Many converters map Gregorian → **JDN** → Jalali. This introduces rounding and epoch‑offset pitfalls that show up on boundary dates:
-
-- Gregorian **Feb 29** in leap years
-- Jalali **Esfand 30** (leap day)
-- Cross‑year edges (e.g., Farvardin 1)
-
-JalCal uses direct arithmetic in both calendars:
-- Gregorian: 400‑year cycles (exact leap rule: divisible by 4, not by 100 unless by 400)
-- Jalali: modern 33‑year leap cycle pattern used in civil software systems
-
-This yields stable, fast conversions without JDN rounding drift.
-
-> If your use case requires astronomical historical precision centuries back, consider cross‑checking with astronomical tables.
+- `jalaaliDayOfYear(jy, jm, jd)` / `gregorianDayOfYear(gy, gm, gd)` — 1‑based day of year.
+- `gregorianWeekday(gy, gm, gd)` / `jalaaliWeekday(jy, jm, jd)` — Weekday where `0 = Saturday ... 6 = Friday`.
+- `getWeekOfYear(dayOfYear, weekday, weekStart = 0)` — Week number of the year (default `weekStart = 0` = Saturday).
+- `jalaaliDateInfo(jy, jm, jd, weekStart = 0)` / `gregorianDateInfo(gy, gm, gd, weekStart = 0)` — Returns `{ weekday, dayOfYear, weekOfYear }`.
+- `addJalaaliDays(jy, jm, jd, days)` / `addGregorianDays(gy, gm, gd, days)` — O(1) day addition/subtraction returning `[y, m, d]`.
+- `addJalaaliMonths(jy, jm, jd, months)` / `addGregorianMonths(gy, gm, gd, months)` — Month addition/subtraction with end-of-month clamping.
+- `addJalaaliYears(jy, jm, jd, years)` / `addGregorianYears(gy, gm, gd, years)` — Year addition/subtraction with leap-day clamping.
+- `diffJalaaliDays(jy1, jm1, jd1, jy2, jm2, jd2)` / `diffGregorianDays(gy1, gm1, gd1, gy2, gm2, gd2)` — Exact O(1) day difference (`date1 - date2`).
 
 ---
 
-## Edge Cases Covered
-- ✅ Gregorian leap day **2024‑02‑29** ⇄ **1402‑12‑10**
-- ✅ Jalali leap day **1403‑12‑30** ⇄ **2025‑03‑20**
-- ✅ End‑of‑month dates (Shahrivar 31, Dey/Esfand boundaries)
-- ✅ Round‑trip stability: `G → J → G` and `J → G → J`
-<!-- - ✅ Range validation for year / month / day inputs -->
+## Algorithm & Correctness
 
----
-<!-- 
-## Using the repo’s `test2.js` as examples
-Below are practical snippets adapted from the typical patterns used in `test2.js`. If your `test2.js` prints results to the console, these fragments mirror that style so you can copy/paste.
+JalCal uses **Kazimierz M. Borkowski’s (1996)** 20‑entry astronomical break table combined with direct calendar integer arithmetic (**no Julian Day Number conversion** and **no `Date`**), matching the **University of Tehran Institute of Geophysics** (`calendar.ut.ac.ir`) official `1206..1498` SH leap-year table and `time.ir` with zero discrepancies.
 
-```js
-// Example 1: Basic conversions
-console.log(gregorianToJalaali(2025, 3, 21)); // { jy: 1404, jm: 1, jd: 1 }
-console.log(jalaaliToGregorian(1403, 12, 30)); // { gy: 2025, gm: 3, gd: 20 }
-
-// Example 2: Sweep a range and verify round‑trip
-for (let y = 2020; y <= 2026; y++) {
-  for (let m = 1; m <= 12; m++) {
-    for (let d = 1; d <= 28; d++) {
-      const j = gregorianToJalaali(y, m, d);
-      const g = jalaaliToGregorian(j.jy, j.jm, j.jd);
-      if (g.gy !== y || g.gm !== m || g.gd !== d) {
-        console.error("Round‑trip mismatch at:", { y, m, d, j, g });
-        process.exit(1);
-      }
-    }
-  }
-}
-console.log("Round‑trip OK for 2020..2026 (days 1..28)");
-
-// Example 3: Leap boundaries
-console.log(gregorianToJalaali(2024, 2, 29)); // { jy: 1402, jm: 12, jd: 10 }
-console.log(jalaaliToGregorian(1399, 12, 30)); // { gy: 2021, gm: 3, gd: 20 }
-```
-
-> If your `test2.js` includes additional edge cases, paste them into the README examples section above or keep them in `examples/` and link here.
-
----
-
-## TypeScript Support
-Type definitions are included.
-
-```ts
-export interface JalaliParts { jy: number; jm: number; jd: number }
-export interface GregorianParts { gy: number; gm: number; gd: number }
-
-export function gregorianToJalaali(gy: number, gm: number, gd: number): JalaliParts;
-export function jalaaliToGregorian(jy: number, jm: number, jd: number): GregorianParts;
-export function isJalaliLeapYear(jy: number): boolean;
-export function isGregorianLeapYear(gy: number): boolean;
-```
- -->
----
-
-## Validation & Errors
-- Months are 1‑based; days are validated against month length and leap years.
-<!-- - Invalid inputs throw `RangeError` with an explanatory message.
-
-```js
-// Throws: RangeError("Invalid Jalali date: 1400/12/30 is not a leap year")
-jalaaliToGregorian(1400, 12, 30);
-``` -->
-
-<!-- ---
-
-## Performance
-All operations are O(1) integer arithmetic with no allocations beyond small objects.
-
-- ~1–2 million conversions/sec on modern desktop CPUs
-- No dependency on `Date` except when you choose to wrap results -->
+See [docs/ALGORITHM.md](docs/ALGORITHM.md) for the full mathematical specification, official UT leap table, and references (with archived local copies under [docs/references/](docs/references/)).
 
 ---
 
 ## Limitations & Notes
-- **Validated window**: Implementation is **tested and verified for Jalali years 1300–1700**. Outside this window it should still work (same rule), but if your application depends on strict historical accuracy, add table‑based tests for the years you need.
-- **Historical ranges**: Civil Jalali calendar rules before modern standardization can be ambiguous; JalCal targets the **modern civil Jalali**.
-- **Time zones**: Conversions operate on calendar **dates**, not times; your JS `Date` may shift a day if created in a different time zone around midnight.
-- **Input range**: Practical range ±4,000 years is supported.
+
+- **Supported Jalali range**: **`-61..3177` SH** (`560-03-20` to `3799-03-19` Gregorian). Passing an out-of-range or non-integer Jalali year to core Jalali year functions throws `RangeError`. Use `isValidJalaaliDate` / `isValidGregorianDate` for non-throwing validation.
+- **Astronomical certainty**: Matches the official University of Tehran table across all of `1206..1498` SH. Beyond `1498` SH, `1503` SH (`2124` AD) has a vernal equinox within a fraction of a minute of Tehran noon, so long-range astronomical predictions remain subject to future official announcements.
+- **Time zones**: Conversions operate on pure calendar **dates**, not times of day.
 
 ---
 
 ## Testing
 
-The library has been **exhaustively tested for all Jalali years 1300–1700**, including round‑trip invariants and leap‑day boundaries.
+Run the automated test suite (`node:test`) or the standalone browser/Node script suite:
 
-<!-- ```bashbash
-# run tests
-npm test
+```bash
+# Automated Node.js test suite (CJS, ESM, global, AMD, UT 1206..1498, ICU, +/-1,000 years, helpers)
+node --test
 
-# run sample script (if present)
+# Standalone script test suite (also runnable in browser via index.html)
 node test2.js
-```
 
-Example Jest/Mocha idea:
-```js
-// Round‑trip invariants
-for (let y = 1990; y <= 2030; y++) {
-  for (let m = 1; m <= 12; m++) {
-    for (let d = 1; d <= 28; d++) {
-      const j = gregorianToJalaali(y, m, d);
-      const g = jalaaliToGregorian(j.jy, j.jm, j.jd);
-      if (g.gy !== y || g.gm !== m || g.gd !== d) throw new Error("Mismatch");
-    }
-  }
-}
-``` -->
+# Quick console sanity check
+node test1.js
+```
 
 ---
 
 ## License
 MIT © 2025 Ali HM
-

@@ -4,50 +4,57 @@ Concise navigation map for future agents. Verify implementation details against 
 
 ## Purpose & Capabilities
 
-- Dependency-free plain JavaScript library for direct Gregorian ⇄ Jalali (Persian) calendar date conversion without Julian Day Numbers (JDN) or JS `Date`.
-- Provides leap-year checks, month lengths, day-of-year, weekday (`0 = Saturday .. 6 = Friday`), week-of-year, date info bundles, calendar-unit arithmetic (`add*`), and day-difference (`diff*`) helpers.
+- Dependency-free, single-file JavaScript library for direct Gregorian ⇄ Jalali (Solar Hijri / Persian) calendar date conversion without Julian Day Numbers (JDN) or JS `Date`.
+- Provides O(1) conversions, leap-year checks, month lengths, date validation, day-of-year, weekday (`0 = Saturday .. 6 = Friday`), day-1-anchored week-of-year, date info bundles, calendar-unit arithmetic (`add*`), and day-difference (`diff*`) helpers.
 
 ## Architecture & Component Boundaries
 
-- **Single-file library**: All logic lives in `jalcal.js` as top-level global function declarations (`var`/`function` script scope; no `package.json`, no ESM/CJS/UMD wrapper, no bundler, zero runtime or dev dependencies).
-- **Not applicable in this repository**: No database/storage or migrations, no external APIs/services/queues/caches, no authentication/authorization, no environment/config files, and no CI/CD or deployment infrastructure.
+- **Single-file universal library (`jalcal.js`)**: Top-level function declarations expose bare globals in `<script>` environments and export all functions via `module.exports` (CommonJS + Node.js native ESM named/default exports), AMD `define`, and `globalThis.JalCal`. Zero runtime or dev dependencies and no build/bundler step.
+- **Not applicable in this repository**: No `package.json`, no database/storage or migrations, no external runtime APIs/services/queues/caches, no authentication/authorization, and no environment/config files.
 
 ## Canonical Files & Entry Points
 
 - `jalcal.js` — Canonical library implementation and source of truth for public API signatures.
-- `test2.js` — Primary assertion-based test suite (fixed historical/edge cases, Nowruz boundaries, leap-year sanity checks, and exhaustive round-trip bijectivity over Gregorian `1900..2500` and Jalali `1300..1700`). Expects `jalcal.js` in the same global scope.
-- `test1.js` — Console-output manual self-test script (expects `jalcal.js` in global scope).
-- `index.html` — Minimal browser test harness loading `jalcal.js` and `test2.js` (`test1.js` commented out).
-- `README.md` — Public overview and docs (contains known drift from `jalcal.js`; see `docs/memory/lessons.md`).
+- `test/jalcal.test.js` — Automated `node:test` suite covering CJS/ESM/global/AMD loading, UT `1206..1498` SH table, ICU `107,016`-day cross-check, ±1,000-year round-trips/continuity/weekdays, `-61..3177` SH boundaries, and all helpers.
+- `test2.js` — Standalone exhaustive test suite runnable via `node test2.js`, `vm.runInThisContext`, or `<script>` in `index.html`.
+- `test1.js` — Manual console sanity-check script (runnable via `node test1.js` or `<script>`).
+- `index.html` — Minimal browser test harness loading `jalcal.js` and `test2.js`.
+- `.github/workflows/test.yml` — GitHub Actions CI running `node --test` and `node test2.js` on Node 20, 22, and 24.
+- `docs/ALGORITHM.md` — Mathematical specification, UT/Borkowski/`time.ir`/ICU references, and official UT `1206..1498` SH leap list (archived source documents in `docs/references/`).
+- `README.md` — Public overview, API reference, and usage examples.
 - `LICENSE` — MIT license file (see `docs/memory/decisions.md` and `docs/memory/lessons.md` for header discrepancy).
 
 ## Core Runtime & Data Flows
 
 - **Data representation**: Inputs are integer `(year, month, day)` with 1-based months (`1..12`) and days (`1..31`). Conversion and `add*` functions return `[year, month, day]` arrays; `jalaaliDateInfo` and `gregorianDateInfo` return `{ weekday, dayOfYear, weekOfYear }`.
-- **Jalali → Gregorian (`jalaaliToGregorian`)**: Computes `jDOY` via `jalaaliDayOfYear`, initializes day counter `d = marchDayOfNowruz(jy) + jDOY - 1` starting at March (`m = 2`) of Gregorian year `gy = jy + 621`, and walks Gregorian months forward with December → January (`gy += 1`) rollover.
-- **Gregorian → Jalali (`gregorianToJalaali`)**: Computes `gDOY` via `gregorianDayOfYear` and compares it with `gregorianNewYearDayOfYear(gy - 621, gy)` to determine whether the date falls on/after Nowruz (`jy = gy - 621`) or before Nowruz (`jy = gy - 622`), then maps `jDOY` to `(jm, jd)`.
-- **Nowruz anchor calculation (`marchDayOfNowruz`)**: Walks year-by-year from anchor `1399-01-01 = 2020-03-20` (`M = 20`), accumulating `L - 365 - (isGregorianLeap(k + 622) ? 1 : 0)`.
+- **Year metadata (`jalCalInfo(jy)`)**: Computes `{ isLeap, gy, march, leapJ }` in O(1) from the 20-entry Borkowski `J_BREAKS` table (`-61..3177` SH; throws `RangeError` outside range or on non-integers).
+- **Jalali → Gregorian (`jalaaliToGregorian`)**: Maps `(jy, jm, jd)` to `jDOY`, shifts relative to Gregorian year `gy = jy + 621` via `(gYearLen - 306) + march + jDOY - 1`, and resolves `(gy, gm, gd)` or rolls over to `gy + 1` in O(1) without array allocations.
+- **Gregorian → Jalali (`gregorianToJalaali`)**: Computes `gDOY` via static `G_MONTH_OFFSETS` and compares against `gregorianNewYearDayOfYear(gy - 621, gy)` (with a `3177` boundary guard at `gy - 621 === 3178`) to resolve `(jy, jm, jd)` in O(1).
 
 ## Commands
 
-- **Run test suite (Node.js)**:
+- **Automated tests (`node:test`)**:
   ```powershell
-  node -e "const fs = require('fs'), vm = require('vm'); vm.runInThisContext(fs.readFileSync('jalcal.js', 'utf8')); vm.runInThisContext(fs.readFileSync('test2.js', 'utf8'));"
+  node --test
   ```
-  Confirm output ends with `Failed: 0` (`test2.js` does not set a non-zero exit code on failure).
-- **Run test suite (Browser)**: Open `index.html` in a browser and check the DevTools console.
-- **Build / Lint / Type-check / Deploy**: None configured.
+- **Standalone exhaustive script (`test2.js`)**:
+  ```powershell
+  node test2.js
+  ```
+- **Quick console check (`test1.js`)**:
+  ```powershell
+  node test1.js
+  ```
+- **Browser validation**: Open `index.html` and check the DevTools console.
 
 ## Coding Conventions & Domain Invariants
 
-- **Style**: Plain ES6+ JavaScript, 2-space indentation, CRLF line endings, global `function` declarations, and bilingual English/Persian inline comments.
-- **Behrooz–Birashk mod-128 leap rule (`isJalaaliLeap`)**: Uses `r = (jy + 124) % 128` against the 31-entry `J_REMAINDERS` set; for `jy <= 473`, applies `J_PAREN_REPLACEMENTS` (`{ 25:24, 51:50, 98:97, 120:119 }`).
-- **Jalali month lengths (`daysInJalaaliMonth`)**: Months `1..6` = 31 days, `7..11` = 30 days, `12` (Esfand) = 30 in leap years / 29 otherwise.
-- **Gregorian leap rule (`isGregorianLeap`)**: Divisible by 4, not by 100 unless divisible by 400.
-- **Validated bijective range**: Exhaustively verified in `test2.js` across Jalali `1300..1700` and Gregorian `1900..2500`.
+- **Style**: Plain ES6+ JavaScript, 2-space indentation, CRLF line endings, top-level function declarations, zero runtime dependencies, zero hot-path array allocations, and direct `module.exports = { ... }` object literal for Node.js ESM static export analysis.
+- **Supported Jalali window**: `-61..3177` SH (`560-03-20..3799-03-19` AD); `RangeError` thrown outside range.
+- **Official UT alignment**: Matches all 293 years (`1206..1498` SH) of the University of Tehran leap table and all `107,016` days against Node.js ICU `u-ca-persian`.
+- **Exhaustive validation window**: ±1,000 years (`400..2450` SH = `749,112` days; `1022..3072` AD = `749,113` days) verified for round-trips, continuity, and weekdays.
 
 ## Risky Areas & Constraints
 
-- **HIGH-risk core functions**: `isJalaaliLeap`, `marchDayOfNowruz`, `gregorianNewYearDayOfYear`, `jalaaliToGregorian`, and `gregorianToJalaali`—any edit requires full `test2.js` validation.
-- **Public contract**: Global function names and `[y, m, d]` array returns are the active contract consumed by `test1.js`, `test2.js`, and `index.html`.
-- **Known pitfalls**: See `docs/memory/lessons.md` for `README.md` drift, `vm.runInContext` slowdown, license discrepancy, and untested-helper edge cases (`weekStart`, negative `add*Months`).
+- **HIGH-risk core functions**: `jalCalInfo`, `isJalaaliLeap`, `marchDayOfNowruz`, `gregorianNewYearDayOfYear`, `jalaaliToGregorian`, `gregorianToJalaali`, `gregorianDaysBeforeYear`, and `jalaaliDaysBeforeYear`—any edit requires full `node --test` and `node test2.js` validation.
+- **Universal export shape**: Keep top-level `function` declarations AND the direct `module.exports = { ... }` literal intact so both `<script>` globals and Node.js ESM named imports continue working.
