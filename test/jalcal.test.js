@@ -3,11 +3,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { pathToFileURL } = require('node:url');
 
-const { build } = require('../scripts/build.js');
+const { build, normalizeEol } = require('../scripts/build.js');
 
 const jalcalPath = path.resolve(__dirname, '..', 'dist', 'jalcal.js');
 const jalcalCjsPath = path.resolve(__dirname, '..', 'dist', 'jalcal.cjs');
@@ -144,6 +145,50 @@ test('build artifacts and module loading across dist/jalcal.{cjs,mjs,js,d.ts}', 
       assert.equal(typeof amdExport[name], 'function', `Missing AMD export: ${name}`);
     }
     assert.deepEqual(Array.from(amdExport.jalaaliToGregorian(1, 1, 1)), [622, 3, 22]);
+  });
+
+  await t.test('build check and write handle LF-only (Linux CI) and mixed EOLs cleanly', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jalcal-build-eol-'));
+    const repoRoot = path.resolve(__dirname, '..');
+    const relFiles = [
+      'src/jalcal.js',
+      'src/jalcal.d.ts',
+      'dist/jalcal.js',
+      'dist/jalcal.cjs',
+      'dist/jalcal.mjs',
+      'dist/jalcal.d.ts',
+    ];
+
+    try {
+      fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, 'dist'), { recursive: true });
+
+      for (const rel of relFiles) {
+        const content = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+        fs.writeFileSync(path.join(tmpDir, rel), normalizeEol(content), 'utf8');
+      }
+
+      assert.deepEqual(build({ check: true, root: tmpDir }).stale, []);
+
+      build({ root: tmpDir });
+      for (const rel of ['dist/jalcal.js', 'dist/jalcal.cjs', 'dist/jalcal.mjs', 'dist/jalcal.d.ts']) {
+        const written = fs.readFileSync(path.join(tmpDir, rel), 'utf8');
+        assert.equal(written.includes('\r\n'), false, `${rel} should preserve LF-only line endings`);
+      }
+
+      const lfSrcJs = fs.readFileSync(path.join(tmpDir, 'src', 'jalcal.js'), 'utf8');
+      fs.writeFileSync(path.join(tmpDir, 'src', 'jalcal.js'), lfSrcJs.replace(/\n/g, '\r\n'), 'utf8');
+      assert.equal(build({ check: true, root: tmpDir }).ok, true);
+
+      const distJsPath = path.join(tmpDir, 'dist', 'jalcal.js');
+      const distJsContent = fs.readFileSync(distJsPath, 'utf8');
+      fs.writeFileSync(distJsPath, `${distJsContent} `, 'utf8');
+      const modifiedRes = build({ check: true, root: tmpDir });
+      assert.equal(modifiedRes.ok, false);
+      assert.ok(modifiedRes.stale.includes('dist/jalcal.js (out of date)'));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });
 

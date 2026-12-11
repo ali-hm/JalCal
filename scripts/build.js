@@ -4,9 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC_JS = path.join(ROOT, 'src', 'jalcal.js');
-const SRC_DTS = path.join(ROOT, 'src', 'jalcal.d.ts');
-const DIST_DIR = path.join(ROOT, 'dist');
 
 const EXPORT_NAMES = [
   'isJalaaliLeap',
@@ -49,8 +46,13 @@ const EXPORT_NAMES = [
   'toDate',
 ];
 
-function toCrlf(text) {
-  return text.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
+function normalizeEol(text) {
+  return text.replace(/\r\n/g, '\n');
+}
+
+function withEol(text, eol) {
+  const normalized = normalizeEol(text);
+  return eol === '\r\n' ? normalized.replace(/\n/g, '\r\n') : normalized;
 }
 
 function formatObjectEntries(indent) {
@@ -69,9 +71,11 @@ function buildGeneratedNotice(srcText, notice) {
   return `${header}\n\n${notice}\n\n${body}`;
 }
 
-function generateOutputs() {
-  const rawJs = fs.readFileSync(SRC_JS, 'utf8');
-  const rawDts = fs.readFileSync(SRC_DTS, 'utf8');
+function generateOutputs(root = ROOT) {
+  const rawJs = fs.readFileSync(path.join(root, 'src', 'jalcal.js'), 'utf8');
+  const rawDts = fs.readFileSync(path.join(root, 'src', 'jalcal.d.ts'), 'utf8');
+  const jsEol = rawJs.includes('\r\n') ? '\r\n' : '\n';
+  const dtsEol = rawDts.includes('\r\n') ? '\r\n' : '\n';
 
   for (const name of EXPORT_NAMES) {
     const declRe = new RegExp(`(?:^|\\n)\\s*(?:function|const)\\s+${name}\\b`);
@@ -133,31 +137,33 @@ ${entries2}
   const dtsOut = `${dtsNotice}\n\n${rawDts.replace(/\r\n/g, '\n').trimEnd()}\n`;
 
   return {
-    'dist/jalcal.js': toCrlf(browserUmd),
-    'dist/jalcal.cjs': toCrlf(cjsOut),
-    'dist/jalcal.mjs': toCrlf(mjsOut),
-    'dist/jalcal.d.ts': toCrlf(dtsOut),
+    'dist/jalcal.js': withEol(browserUmd, jsEol),
+    'dist/jalcal.cjs': withEol(cjsOut, jsEol),
+    'dist/jalcal.mjs': withEol(mjsOut, jsEol),
+    'dist/jalcal.d.ts': withEol(dtsOut, dtsEol),
   };
 }
 
 function build(options = {}) {
   const check = Boolean(options.check);
-  const outputs = generateOutputs();
+  const root = options.root || ROOT;
+  const distDir = path.join(root, 'dist');
+  const outputs = generateOutputs(root);
   const stale = [];
 
   if (!check) {
-    fs.mkdirSync(DIST_DIR, { recursive: true });
+    fs.mkdirSync(distDir, { recursive: true });
   }
 
   for (const [relPath, expected] of Object.entries(outputs)) {
-    const absPath = path.join(ROOT, relPath);
+    const absPath = path.join(root, relPath);
     if (check) {
       if (!fs.existsSync(absPath)) {
         stale.push(`${relPath} (missing)`);
         continue;
       }
       const actual = fs.readFileSync(absPath, 'utf8');
-      if (actual !== expected) {
+      if (normalizeEol(actual) !== normalizeEol(expected)) {
         stale.push(`${relPath} (out of date)`);
       }
     } else {
@@ -183,4 +189,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { build, generateOutputs, EXPORT_NAMES };
+module.exports = { build, generateOutputs, normalizeEol, EXPORT_NAMES };

@@ -13,7 +13,8 @@ Surprising or costly-to-rediscover findings verified from code, tests, and git h
 
 ## 3. Node.js Native ESM Named Exports & `src/` → `dist/` Build Parity
 - **Finding**: Node.js native `import { ... } from './dist/jalcal.cjs'` (or `./dist/jalcal.js`) uses `cjs-module-lexer`, which only detects named exports when `module.exports = { ... }` is assigned a direct object literal with static property keys (avoid dynamic loops or computed keys on `module.exports`).
-- **Parity guard**: Never edit `dist/*` directly. Edit `src/jalcal.js` / `src/jalcal.d.ts` and run `npm run build`. `npm run build:check` and `test/jalcal.test.js` verify `dist/jalcal.{js,cjs,mjs,d.ts}` match `src/` byte-for-byte.
+- **Parity guard**: Never edit `dist/*` directly. Edit `src/jalcal.js` / `src/jalcal.d.ts` and run `npm run build`. `npm run build:check` and `test/jalcal.test.js` verify `dist/jalcal.{js,cjs,mjs,d.ts}` match `src/`.
+- **Cross-platform EOLs**: Git stores tracked text files as LF (`i/lf`), so Windows (`core.autocrlf = true`) checks out CRLF while Linux CI checks out LF. `scripts/build.js` preserves the source file's line endings on write and normalizes EOLs during `--check` to avoid false cross-platform failures.
 
 ## 4. `vm.createContext` Realms vs. `node:assert/strict` (`deepEqual`)
 - **Finding**: Arrays returned from a `vm.createContext` sandbox have a different `Array.prototype` than the host Node.js realm, causing `assert.deepStrictEqual` (`node:assert/strict`'s `deepEqual`) to fail unless wrapped in `Array.from(...)`. Also, running huge multi-century loops inside `vm.runInContext` is much slower than `vm.runInThisContext` or direct `node test2.js`.
