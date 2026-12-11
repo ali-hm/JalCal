@@ -11,9 +11,9 @@ Surprising or costly-to-rediscover findings verified from code, tests, and git h
 - **Solution**: In `gregorianToJalaali`, `gm < 3` jumps straight to `jy = gy - 622`, and for `gm >= 3` when `jyCandidate === J_MAX_YEAR + 1`, `nwdCurr` is derived from `J_MAX_YEAR` (`5378`) directly so dates before Nowruz `5379` convert to `5378`, while dates on/after Nowruz `5379` throw `RangeError`.
 - **Julian boundary note**: Around `-2000` AD, the Julian calendar lags proleptic Gregorian by 17 days (so Julian `-2000-01-01` maps to Gregorian `-2001-12-15` = `-2622` SH, 1 year before `J_MIN_YEAR = -2621`).
 
-## 3. Node.js Native ESM Named Exports & `jalcal.js` / `jalcal.mjs` Parity
-- **Finding**: Node.js native `import { ... } from './jalcal.js'` uses `cjs-module-lexer`, which only detects named exports when `module.exports = { ... }` is assigned a direct object literal with static property keys (avoid dynamic loops or computed keys on `module.exports`).
-- **Parity guard**: `test/jalcal.test.js` asserts byte-for-byte identity of everything before `// ---------- Exports ----------` between `jalcal.js` and `jalcal.mjs` so browser `<script type="module">` never drifts from `jalcal.js`.
+## 3. Node.js Native ESM Named Exports & `src/` → `dist/` Build Parity
+- **Finding**: Node.js native `import { ... } from './dist/jalcal.cjs'` (or `./dist/jalcal.js`) uses `cjs-module-lexer`, which only detects named exports when `module.exports = { ... }` is assigned a direct object literal with static property keys (avoid dynamic loops or computed keys on `module.exports`).
+- **Parity guard**: Never edit `dist/*` directly. Edit `src/jalcal.js` / `src/jalcal.d.ts` and run `npm run build`. `npm run build:check` and `test/jalcal.test.js` verify `dist/jalcal.{js,cjs,mjs,d.ts}` match `src/` byte-for-byte.
 
 ## 4. `vm.createContext` Realms vs. `node:assert/strict` (`deepEqual`)
 - **Finding**: Arrays returned from a `vm.createContext` sandbox have a different `Array.prototype` than the host Node.js realm, causing `assert.deepStrictEqual` (`node:assert/strict`'s `deepEqual`) to fail unless wrapped in `Array.from(...)`. Also, running huge multi-century loops inside `vm.runInContext` is much slower than `vm.runInThisContext` or direct `node test2.js`.

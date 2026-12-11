@@ -23,6 +23,10 @@
  * SOFTWARE.
  */
 
+'use strict';
+
+// Generated from src/jalcal.js by scripts/build.js — do not edit directly.
+
 // ================== Jalaali, Gregorian & Julian Utils (No Date / No JDN) ==================
 
 // ---------- Range & UT-aligned Borkowski (1996) fast-path constants ----------
@@ -739,93 +743,43 @@ function toDate(jy, jm, jd, utc = false, options) {
   return dt;
 }
 
-// ---------- Exports ----------
-// Direct object literal on `module.exports` enables static ESM named exports in Node.js (`cjs-module-lexer`).
-if (typeof module === 'object' && typeof module.exports === 'object') {
-  module.exports = {
-    isJalaaliLeap,
-    isJalaliLeapYear,
-    isGregorianLeap,
-    isGregorianLeapYear,
-    isJulianLeap,
-    daysInJalaaliMonth,
-    daysInGregorianMonth,
-    daysInJulianMonth,
-    jalaaliDayOfYear,
-    gregorianDayOfYear,
-    gregorianMonthDaysOf,
-    marchDayOfNowruz,
-    gregorianNewYearDayOfYear,
-    jalaaliToGregorian,
-    gregorianToJalaali,
-    jalaaliToJulian,
-    julianToJalaali,
-    gregorianWeekday,
-    jalaaliWeekday,
-    getWeekOfYear,
-    jalaaliDateInfo,
-    gregorianDateInfo,
-    addJalaaliDays,
-    addJalaaliMonths,
-    addJalaaliYears,
-    addGregorianDays,
-    addGregorianMonths,
-    addGregorianYears,
-    diffJalaaliDays,
-    diffGregorianDays,
-    isValidJalaaliDate,
-    isValidGregorianDate,
-    isValidJulianDate,
-    formatJalaali,
-    formatGregorian,
-    parseJalaali,
-    fromDate,
-    toDate,
-  };
-} else {
-  const api = {
-    isJalaaliLeap,
-    isJalaliLeapYear,
-    isGregorianLeap,
-    isGregorianLeapYear,
-    isJulianLeap,
-    daysInJalaaliMonth,
-    daysInGregorianMonth,
-    daysInJulianMonth,
-    jalaaliDayOfYear,
-    gregorianDayOfYear,
-    gregorianMonthDaysOf,
-    marchDayOfNowruz,
-    gregorianNewYearDayOfYear,
-    jalaaliToGregorian,
-    gregorianToJalaali,
-    jalaaliToJulian,
-    julianToJalaali,
-    gregorianWeekday,
-    jalaaliWeekday,
-    getWeekOfYear,
-    jalaaliDateInfo,
-    gregorianDateInfo,
-    addJalaaliDays,
-    addJalaaliMonths,
-    addJalaaliYears,
-    addGregorianDays,
-    addGregorianMonths,
-    addGregorianYears,
-    diffJalaaliDays,
-    diffGregorianDays,
-    isValidJalaaliDate,
-    isValidGregorianDate,
-    isValidJulianDate,
-    formatJalaali,
-    formatGregorian,
-    parseJalaali,
-    fromDate,
-    toDate,
-  };
-  if (typeof define === 'function' && define.amd) {
-    define(function () { return api; });
-  } else if (typeof globalThis !== 'undefined') {
-    globalThis.JalCal = api;
-  }
-}
+module.exports = {
+  isJalaaliLeap,
+  isJalaliLeapYear,
+  isGregorianLeap,
+  isGregorianLeapYear,
+  isJulianLeap,
+  daysInJalaaliMonth,
+  daysInGregorianMonth,
+  daysInJulianMonth,
+  jalaaliDayOfYear,
+  gregorianDayOfYear,
+  gregorianMonthDaysOf,
+  marchDayOfNowruz,
+  gregorianNewYearDayOfYear,
+  jalaaliToGregorian,
+  gregorianToJalaali,
+  jalaaliToJulian,
+  julianToJalaali,
+  gregorianWeekday,
+  jalaaliWeekday,
+  getWeekOfYear,
+  jalaaliDateInfo,
+  gregorianDateInfo,
+  addJalaaliDays,
+  addJalaaliMonths,
+  addJalaaliYears,
+  addGregorianDays,
+  addGregorianMonths,
+  addGregorianYears,
+  diffJalaaliDays,
+  diffGregorianDays,
+  isValidJalaaliDate,
+  isValidGregorianDate,
+  isValidJulianDate,
+  formatJalaali,
+  formatGregorian,
+  parseJalaali,
+  fromDate,
+  toDate,
+};

@@ -9,26 +9,32 @@ Concise navigation map for future agents. Verify implementation details against 
 
 ## Architecture & Component Boundaries
 
-- **Universal zero-dependency distribution**:
-  - `jalcal.js`: Single-file universal bundle with top-level function declarations for `<script>` globals, `globalThis.JalCal`, AMD `define`, CommonJS `module.exports = { ... }`, and Node.js native ESM static exports.
-  - `jalcal.mjs`: Native ES module (for browser `<script type="module">` and ESM environments) sharing byte-for-byte identical core code with `jalcal.js` before `// ---------- Exports ----------`.
-  - `jalcal.d.ts` & `package.json`: Strict TypeScript declarations (all 38 exports) and zero-dependency package metadata (`exports` map + `test` scripts).
+- **Single canonical source + multi-output `dist/`**:
+  - `src/jalcal.js`: Single canonical JS source containing the full core implementation (no module-format footer).
+  - `src/jalcal.d.ts`: Single canonical TypeScript declarations source.
+  - `scripts/build.js`: Zero-dependency generator producing all 4 distribution artifacts in `dist/` (never edit `dist/*` manually):
+    - `dist/jalcal.js` — Single-file browser `<script>` (bare globals + `globalThis.JalCal`) + UMD (`module.exports`, AMD `define`).
+    - `dist/jalcal.cjs` — Dedicated CommonJS module (`'use strict'` + static `module.exports = { ... }`).
+    - `dist/jalcal.mjs` — Native ES module (`export { ... }`, `export default { ... }`) for `<script type="module">`, Node.js, Deno, Bun, and bundlers.
+    - `dist/jalcal.d.ts` — Generated TypeScript declarations matching `src/jalcal.d.ts`.
+  - `package.json`: Maps `exports` (`import` -> `./dist/jalcal.mjs`, `require` -> `./dist/jalcal.cjs`, `default` -> `./dist/jalcal.js`, `./browser` -> `./dist/jalcal.js`, `types` -> `./dist/jalcal.d.ts`) and build/test scripts.
 - **Not applicable in this repository**: No database/storage or migrations, no external runtime APIs/services/queues/caches, no authentication/authorization, and no environment/config files.
 
 ## Canonical Files & Entry Points
 
-- `jalcal.js` — Canonical universal implementation and source of truth for public API signatures.
-- `jalcal.mjs` — Native ESM distribution (keep core before `// ---------- Exports ----------` byte-for-byte identical to `jalcal.js`).
-- `jalcal.d.ts` — TypeScript definitions for all 38 exports + global `JalCal`.
-- `package.json` — Package entry points and `npm test` script (`node --test`).
-- `test/jalcal.test.js` — Automated `node:test` suite covering CJS/ESM/`jalcal.mjs` parity/global/AMD loading, UT `1206..1498` SH table, ICU `107,016`-day cross-check, ±1,000-year round-trips/continuity/weekdays, full 8,000-year `-2621..5378` SH range & seams, astronomical mode, `nowruzOverrides`, historical Julian calendar, formatting/parsing/`Date` adapters, and strict mode.
+- `src/jalcal.js` — Single canonical library implementation (edit here, then run `npm run build`).
+- `src/jalcal.d.ts` — Canonical TypeScript definitions (edit here, then run `npm run build`).
+- `scripts/build.js` — Zero-dependency generator (`npm run build`) and drift checker (`npm run build:check`).
+- `dist/jalcal.{js,cjs,mjs,d.ts}` — Generated distribution artifacts (verified in sync by `npm run build:check` and `test/jalcal.test.js`).
+- `package.json` — Package entry points and scripts (`build`, `build:check`, `test`, `test:script`).
+- `test/jalcal.test.js` — Automated `node:test` suite covering `build:check`, all `dist/` formats (CJS/ESM/UMD/browser globals/AMD), UT `1206..1498` SH table, ICU `107,016`-day cross-check, ±1,000-year round-trips/continuity/weekdays, full 8,000-year `-2621..5378` SH range & seams, astronomical mode, `nowruzOverrides`, historical Julian calendar, formatting/parsing/`Date` adapters, and strict mode.
 - `test2.js` — Standalone exhaustive test suite runnable via `node test2.js`, `vm.runInThisContext`, or `<script>` in `index.html`.
 - `test1.js` — Manual console sanity-check script (runnable via `node test1.js` or `<script>`).
-- `index.html` — Minimal browser test harness loading `jalcal.js` and `test2.js`.
-- `.github/workflows/test.yml` — GitHub Actions CI running `node --test` and `node test2.js` on Node 20, 22, and 24.
+- `index.html` — Minimal browser test harness loading `dist/jalcal.js` and `test2.js`.
+- `.github/workflows/test.yml` — GitHub Actions CI running `npm run build:check`, `npm test`, and `node test2.js` on Node 20, 22, and 24.
 - `docs/ALGORITHM.md` — Mathematical specification, UT/Borkowski/Meeus/`time.ir`/ICU references, and official UT `1206..1498` SH leap list (archived source documents in `docs/references/`).
-- `README.md` — Public overview, API reference, and usage examples.
-- `LICENSE` — MIT license (matches `jalcal.js`, `jalcal.mjs`, `package.json`, `README.md`).
+- `README.md` — Public overview, API reference, build & usage examples.
+- `LICENSE` — MIT license (matches `src/jalcal.js`, `dist/*`, `package.json`, `README.md`).
 
 ## Core Runtime & Data Flows
 
@@ -42,10 +48,17 @@ Concise navigation map for future agents. Verify implementation details against 
 
 ## Commands
 
+- **Build all `dist/` outputs**:
+  ```powershell
+  npm run build
+  ```
+- **Check `dist/` is up to date with `src/`**:
+  ```powershell
+  npm run build:check
+  ```
 - **Automated tests (`node:test`)**:
   ```powershell
   npm test
-  # or: node --test
   ```
 - **Standalone exhaustive script (`test2.js`)**:
   ```powershell
@@ -59,12 +72,11 @@ Concise navigation map for future agents. Verify implementation details against 
 
 ## Coding Conventions & Domain Invariants
 
-- **Style**: Plain ES6+ JavaScript, 2-space indentation, CRLF line endings, top-level function declarations, zero runtime dependencies, zero hot-path allocations, and direct `module.exports = { ... }` object literal for Node.js ESM static export analysis.
-- **Core parity**: Keep everything before `// ---------- Exports ----------` identical between `jalcal.js` and `jalcal.mjs` (enforced by `test/jalcal.test.js`).
+- **Style**: Plain ES6+ JavaScript, 2-space indentation, CRLF line endings, top-level function declarations in `src/jalcal.js`, zero runtime dependencies, zero hot-path allocations, and direct `module.exports = { ... }` object literal in `dist/jalcal.cjs` / `dist/jalcal.js` for Node.js ESM static export analysis.
+- **Single source rule**: Never edit `dist/*` directly (`AGENTS.md` Section 13); edit `src/jalcal.js` / `src/jalcal.d.ts` (and `EXPORT_NAMES` in `scripts/build.js` when adding exports), then run `npm run build`.
 - **Supported Jalali window**: `-2621..+5378` SH (`-2000..+5999` AD, 8,000 years); `RangeError` thrown outside range.
 - **Official UT alignment & exhaustive validation**: Matches all 293 years (`1206..1498` SH) of the University of Tehran leap table, all `107,016` days against Node.js ICU `u-ca-persian`, ±1,000 years (`400..2450` SH = `749,112` days; `1022..3072` AD = `749,113` days), and full 8,000-year invariants.
 
 ## Risky Areas & Constraints
 
-- **HIGH-risk core functions**: `assertJalaaliYear`, `astroNowruzMarchDay`, `deltaTSeconds`, `jalaaliLeapCountBork`, `isJalaaliLeapBork`, `marchDayOfNowruzInternal`, `jalaaliNowruzAbsDay`, `isJalaaliLeap`, `marchDayOfNowruz`, `gregorianNewYearDayOfYear`, `gregorianDayOfYearToDate`, `jalaaliToGregorian`, `gregorianToJalaali`, `jalaaliToJulian`, `julianToJalaali`, `gregorianDaysBeforeYear`, `julianDaysBeforeYear`, and `jalaaliDaysBeforeYear`—any edit requires full `npm test` and `node test2.js` validation.
-- **Universal export shape**: Keep top-level `function` declarations, the direct `module.exports = { ... }` literal in `jalcal.js`, and matching exports in `jalcal.mjs` and `jalcal.d.ts` synchronized.
+- **HIGH-risk core functions**: `assertJalaaliYear`, `astroNowruzMarchDay`, `deltaTSeconds`, `jalaaliLeapCountBork`, `isJalaaliLeapBork`, `marchDayOfNowruzInternal`, `jalaaliNowruzAbsDay`, `isJalaaliLeap`, `marchDayOfNowruz`, `gregorianNewYearDayOfYear`, `gregorianDayOfYearToDate`, `jalaaliToGregorian`, `gregorianToJalaali`, `jalaaliToJulian`, `julianToJalaali`, `gregorianDaysBeforeYear`, `julianDaysBeforeYear`, and `jalaaliDaysBeforeYear`—any edit requires `npm run build`, `npm run build:check`, `npm test`, and `node test2.js`.

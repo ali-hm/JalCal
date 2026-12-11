@@ -1,5 +1,5 @@
 if (typeof gregorianToJalaali === 'undefined' && typeof require === 'function') {
-  Object.assign(globalThis, require('./jalcal.js'));
+  Object.assign(globalThis, require('./dist/jalcal.js'));
 }
 
 // ================== Quick self-tests ==================

@@ -3,24 +3,27 @@
   "version": "1.0.0",
   "description": "Fast, dependency-free Gregorian <-> Jalali (Solar Hijri) date converter without Julian Day Numbers",
   "license": "MIT",
-  "main": "./jalcal.js",
-  "module": "./jalcal.mjs",
-  "types": "./jalcal.d.ts",
+  "main": "./dist/jalcal.cjs",
+  "module": "./dist/jalcal.mjs",
+  "browser": "./dist/jalcal.js",
+  "types": "./dist/jalcal.d.ts",
   "exports": {
     ".": {
-      "types": "./jalcal.d.ts",
-      "import": "./jalcal.mjs",
-      "require": "./jalcal.js"
-    }
+      "types": "./dist/jalcal.d.ts",
+      "import": "./dist/jalcal.mjs",
+      "require": "./dist/jalcal.cjs",
+      "default": "./dist/jalcal.js"
+    },
+    "./browser": "./dist/jalcal.js"
   },
   "scripts": {
+    "build": "node scripts/build.js",
+    "build:check": "node scripts/build.js --check",
     "test": "node --test",
     "test:script": "node test2.js"
   },
   "files": [
-    "jalcal.js",
-    "jalcal.mjs",
-    "jalcal.d.ts",
+    "dist",
     "README.md",
     "LICENSE"
   ]

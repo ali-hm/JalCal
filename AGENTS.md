@@ -6,13 +6,13 @@ These rules apply across projects unless a repository-specific instruction expli
 
 Canonical project memory lives under `docs/memory/` (lowercase `docs/`):
 - `docs/memory/project.md` — High-level map, stack, entry points, runtime flows, validation command, constraints.
-- `docs/memory/decisions.md` — Evidence-backed architectural/design choices (D1–D6) and open uncertainties.
+- `docs/memory/decisions.md` — Evidence-backed architectural/design choices (D1–D9) and open uncertainties.
 - `docs/memory/preferences.md` — Explicit project working preferences and unverified conventions.
 - `docs/memory/lessons.md` — Non-obvious pitfalls, performance gotchas, resolved issues, and remaining discrepancies.
 - `docs/ALGORITHM.md` — Mathematical specification, University of Tehran (`calendar.ut.ac.ir`) & Borkowski (1996) references, and official `1206..1498` SH leap table.
 - `docs/CHANGELOG.md` — Calendar-based changelog (`## [YYYY-MM]`).
 
-Core source and test entry points: `jalcal.js` (single-file universal library), `jalcal.mjs` (native ESM), `jalcal.d.ts` (TypeScript types), `package.json`, `test/jalcal.test.js` (`node --test` / `npm test` automated suite), `test2.js` (standalone exhaustive suite), `test1.js` (manual console check), `index.html` (browser harness), and `.github/workflows/test.yml` (CI). Keep `jalcal.js`, `jalcal.mjs`, and the test suites as the runtime source of truth when docs conflict.
+Canonical source, generator, and test entry points: `src/jalcal.js` (single canonical JS codebase), `src/jalcal.d.ts` (canonical TypeScript definitions), `scripts/build.js` (zero-dependency generator for `dist/jalcal.{js,cjs,mjs,d.ts}`; never edit `dist/*` directly—always edit `src/` and run `npm run build`), `package.json`, `test/jalcal.test.js` (`npm test` / `node --test`), `test2.js` (standalone exhaustive suite), `test1.js` (manual console check), `index.html` (browser harness), and `.github/workflows/test.yml` (CI). Keep `src/jalcal.js`, `dist/*`, and the test suites as the runtime source of truth when docs conflict.
 
 
 ## 1. Repository-First Rule

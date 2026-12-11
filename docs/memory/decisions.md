@@ -21,9 +21,10 @@ Decisions recorded here are backed by observable code, documentation, or git his
 - **Decision**: Compute `march = 20 + jalaaliLeapCount(jy) - leapG` without clamping to `{20, 21}` (ranges `20..22` across `-61..3177` SH).
 - **Evidence**: Commit `f5fd3fb` (removed `[20, 21]` clamp); `jalcal.js` `marchDayOfNowruz`; `test2.js` century boundary tests (`2100`, `2203`, `2302`, `2400`).
 
-## D4. Universal Single-File `jalcal.js` + Native ESM `jalcal.mjs` + `jalcal.d.ts` + Zero-Dep `package.json`
-- **Decision**: Distribute `jalcal.js` (top-level `<script>` globals, `globalThis.JalCal`, AMD `define`, CommonJS `module.exports = { ... }` for Node.js ESM static analysis) alongside `jalcal.mjs` (native browser `<script type="module">` / ESM with identical shared core), `jalcal.d.ts` (TypeScript types), and zero-dependency `package.json`.
-- **Evidence**: `jalcal.js`, `jalcal.mjs`, `jalcal.d.ts`, `package.json`, `test/jalcal.test.js` parity & module-loading tests.
+## D4. Single Canonical Source (`src/`) + Multi-Output Generator (`scripts/build.js` → `dist/`)
+- **Decision**: Maintain one canonical JS source (`src/jalcal.js`) and TS source (`src/jalcal.d.ts`), and generate all distribution outputs via a zero-dependency Node.js script (`scripts/build.js`) into `dist/jalcal.js` (single-file browser `<script>` + UMD), `dist/jalcal.cjs` (CommonJS), `dist/jalcal.mjs` (native ESM), and `dist/jalcal.d.ts`, mapped cleanly in `package.json`.
+- **Evidence**: `src/jalcal.js`, `src/jalcal.d.ts`, `scripts/build.js`, `dist/*`, `package.json`, `test/jalcal.test.js`.
+- **Rationale**: Eliminates manual multi-file duplication and drift between CJS, ESM, and browser builds without introducing any external bundler or dependencies.
 
 ## D5. `[year, month, day]` Tuple Contract, Optional Strict Mode, Formatting, Parsing & `Date` Adapters
 - **Decision**: Preserve `[y, m, d]` array returns and `{ weekday, dayOfYear, weekOfYear }` (with `weekStart = 0` = Saturday default); add non-throwing `isValidJalaaliDate`/`isValidGregorianDate`, optional `{ strict: true }` validation on conversions/`parseJalaali`/`toDate`, single-pass token formatting (`formatJalaali`/`formatGregorian`), `parseJalaali`, and `fromDate`/`toDate`.
@@ -34,5 +35,9 @@ Decisions recorded here are backed by observable code, documentation, or git his
 - **Evidence**: `test/jalcal.test.js`, `.github/workflows/test.yml`, `package.json`.
 
 ## D7. MIT License Standardized Across All Files
-- **Decision**: Standardize all license notices (`LICENSE`, `README.md`, `package.json`, `jalcal.js`, `jalcal.mjs`) on **MIT** (reconciling the earlier GPLv3 header in `jalcal.js`).
-- **Evidence**: User-approved decision in session (`I want MIT`), `LICENSE`, `package.json`, `jalcal.js`, `jalcal.mjs`, `README.md`.
+- **Decision**: Standardize all license notices (`LICENSE`, `README.md`, `package.json`, `src/jalcal.js`, `dist/*`) on **MIT** (reconciling the earlier GPLv3 header in `jalcal.js`).
+- **Evidence**: User-approved decision in session (`I want MIT`), `LICENSE`, `package.json`, `src/jalcal.js`, `dist/*`, `README.md`.
+
+## D9. Checked Generated Artifacts Under `dist/`
+- **Decision**: Keep generated `dist/*` files committed and verify byte-for-byte freshness in CI and `node --test` via `scripts/build.js --check`, so raw GitHub/browser consumers can load `dist/jalcal.js` or `dist/jalcal.mjs` directly without running a build step.
+- **Evidence**: `scripts/build.js`, `.github/workflows/test.yml`, `test/jalcal.test.js`, `index.html`.

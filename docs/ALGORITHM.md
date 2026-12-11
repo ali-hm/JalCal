@@ -52,7 +52,7 @@ All **71 leap years** in the University of Tehran table (with **5-year leap tran
 
 ---
 
-## 5. Mathematical Specification (`jalcal.js` / `jalcal.mjs`)
+## 5. Mathematical Specification (`src/jalcal.js` → `dist/*`)
 
 ### 5.1 Hybrid 8,000-Year Engine (`-2621..+5378` SH)
 

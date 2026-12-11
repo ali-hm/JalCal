@@ -11,7 +11,7 @@ By avoiding the JDN bridge and `Date` timezone shifts, JalCal sidesteps common o
 - 🔭 **8,000-year Hybrid Astronomical Engine** (`-2621..+5378` SH / `-2000..+5999` AD): aligned with the **University of Tehran Institute of Geophysics** (`calendar.ut.ac.ir`) official `1206..1498` SH leap table, **`time.ir`**, and **Borkowski (1996)** across `-61..3177` SH, extended by **Jean Meeus (Ch. 27) + Espenak/Meeus ΔT** equinox solver with optional `mode: 'astronomical'` and `nowruzOverrides`
 - 🏛️ **Historical Julian calendar** (`jalaaliToJulian` / `julianToJalaali`) for accurate pre-1582 historical dates
 - 🧪 Tested across **8,000 years** (`-2621..5378` SH), exhaustive **2,051 years** (`400..2450` SH / `1022..3072` AD — ±1,000 years past and future), plus all `107,016` days of `1206..1498` SH against Unicode ICU
-- 📦 **Universal distribution**: single-file [jalcal.js](jalcal.js) (`<script>` globals, `window.JalCal`, CommonJS `require`, Node.js ESM `import`, AMD `define`) + native browser/Node ESM [jalcal.mjs](jalcal.mjs) + TypeScript [jalcal.d.ts](jalcal.d.ts)
+- 📦 **Universal distribution** built from one canonical source ([src/jalcal.js](src/jalcal.js)): [dist/jalcal.js](dist/jalcal.js) (`<script>` globals, `window.JalCal`, CommonJS, Node ESM, AMD), [dist/jalcal.cjs](dist/jalcal.cjs) (CommonJS), [dist/jalcal.mjs](dist/jalcal.mjs) (native browser/Node ESM), and [dist/jalcal.d.ts](dist/jalcal.d.ts) (TypeScript)
 - 🗓️ Built-in **formatting** (`formatJalaali` / `formatGregorian` in Persian & English, optional Persian digits), **parsing** (`parseJalaali`), **`Date` adapters** (`fromDate` / `toDate`), and optional `{ strict: true }` validation
 - 🧩 Zero runtime or build dependencies
 
@@ -19,10 +19,10 @@ By avoiding the JDN bridge and `Date` timezone shifts, JalCal sidesteps common o
 
 ## Installation & Import
 
-Use [jalcal.js](jalcal.js) directly as a single file, or install/import via `package.json` (`jalcal.mjs` for ESM, `jalcal.js` for CommonJS, `jalcal.d.ts` for TypeScript):
+Use [dist/jalcal.js](dist/jalcal.js) directly as a single file, or install/import via `package.json` (`dist/jalcal.mjs` for ESM, `dist/jalcal.cjs` for CommonJS, `dist/jalcal.js` for `<script>` / UMD, `dist/jalcal.d.ts` for TypeScript):
 
 ```js
-// ESM (Node.js, Deno, Bun, bundlers, or <script type="module"> via ./jalcal.mjs)
+// ESM (Node.js, Deno, Bun, bundlers, or <script type="module"> via ./dist/jalcal.mjs)
 import {
   gregorianToJalaali,
   jalaaliToGregorian,
@@ -34,10 +34,10 @@ import {
   isJalaliLeapYear,
   isGregorianLeap,
   isValidJalaaliDate,
-} from "./jalcal.mjs"; // or "jalcal" / "./jalcal.js" in Node
+} from "./dist/jalcal.mjs"; // or "jalcal"
 
 // Or default import
-import JalCal from "./jalcal.mjs";
+import JalCal from "./dist/jalcal.mjs";
 ```
 
 ```js
@@ -48,12 +48,12 @@ const {
   formatJalaali,
   isJalaaliLeap,
   isGregorianLeap,
-} = require("./jalcal.js");
+} = require("./dist/jalcal.cjs"); // or require("./dist/jalcal.js")
 ```
 
 ```html
 <!-- Browser (<script>): exposes bare global functions AND window.JalCal -->
-<script src="./jalcal.js"></script>
+<script src="./dist/jalcal.js"></script>
 <script>
   const j = gregorianToJalaali(2025, 3, 21); // [1404, 1, 1]
   const g = window.JalCal.jalaaliToGregorian(1403, 12, 30); // [2025, 3, 20]
@@ -61,7 +61,7 @@ const {
 
 <!-- Browser native ES module (<script type="module">) -->
 <script type="module">
-  import { gregorianToJalaali, formatJalaali } from "./jalcal.mjs";
+  import { gregorianToJalaali, formatJalaali } from "./dist/jalcal.mjs";
   console.log(formatJalaali(...gregorianToJalaali(2025, 3, 21), "dddd D MMMM YYYY", { persianDigits: true }));
 </script>
 ```
@@ -171,10 +171,18 @@ See [docs/ALGORITHM.md](docs/ALGORITHM.md) for the full mathematical specificati
 
 ---
 
-## Testing
+## Build & Testing
+
+All distribution files in `dist/` are generated from the single canonical codebase in [src/jalcal.js](src/jalcal.js) and [src/jalcal.d.ts](src/jalcal.d.ts) by [scripts/build.js](scripts/build.js) (zero dependencies):
 
 ```bash
-# Automated Node.js test suite (CJS, ESM, jalcal.mjs parity, global, AMD, UT 1206..1498, ICU, +/-1,000 years, formatting/parsing/Date)
+# Regenerate dist/jalcal.js, dist/jalcal.cjs, dist/jalcal.mjs, and dist/jalcal.d.ts
+npm run build
+
+# Verify dist/ outputs match src/ byte-for-byte
+npm run build:check
+
+# Automated Node.js test suite (build parity, CJS/ESM/UMD/global/AMD, UT 1206..1498, ICU, +/-1,000 years, 8,000 years, Julian, formatting/parsing/Date)
 npm test
 # or: node --test
 

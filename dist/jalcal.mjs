@@ -23,6 +23,8 @@
  * SOFTWARE.
  */
 
+// Generated from src/jalcal.js by scripts/build.js — do not edit directly.
+
 // ================== Jalaali, Gregorian & Julian Utils (No Date / No JDN) ==================
 
 // ---------- Range & UT-aligned Borkowski (1996) fast-path constants ----------
@@ -739,7 +741,6 @@ function toDate(jy, jm, jd, utc = false, options) {
   return dt;
 }
 
-// ---------- Exports ----------
 export {
   isJalaaliLeap,
   isJalaliLeapYear,

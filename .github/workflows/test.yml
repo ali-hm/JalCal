@@ -15,7 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
+      - name: Check built outputs are up to date
+        run: npm run build:check
       - name: Run automated test suite (node --test)
-        run: node --test
+        run: npm test
       - name: Run exhaustive script suite (test2.js)
         run: node test2.js

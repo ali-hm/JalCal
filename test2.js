@@ -1,6 +1,6 @@
 // Works directly in Node.js (`node test2.js`), via `vm.runInThisContext`, or in a browser `<script>` tag.
 if (typeof gregorianToJalaali === 'undefined' && typeof require === 'function') {
-  Object.assign(globalThis, require('./jalcal.js'));
+  Object.assign(globalThis, require('./dist/jalcal.js'));
 }
 
 const SUITE_START = Date.now();

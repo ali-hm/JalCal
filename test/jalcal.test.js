@@ -7,11 +7,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { pathToFileURL } = require('node:url');
 
-const jalcalPath = path.resolve(__dirname, '..', 'jalcal.js');
-const jalcalMjsPath = path.resolve(__dirname, '..', 'jalcal.mjs');
+const { build } = require('../scripts/build.js');
+
+const jalcalPath = path.resolve(__dirname, '..', 'dist', 'jalcal.js');
+const jalcalCjsPath = path.resolve(__dirname, '..', 'dist', 'jalcal.cjs');
+const jalcalMjsPath = path.resolve(__dirname, '..', 'dist', 'jalcal.mjs');
+const jalcalDtsPath = path.resolve(__dirname, '..', 'dist', 'jalcal.d.ts');
 const jalcalSource = fs.readFileSync(jalcalPath, 'utf8');
-const jalcalMjsSource = fs.readFileSync(jalcalMjsPath, 'utf8');
-const JalCal = require(jalcalPath);
+const JalCal = require(jalcalCjsPath);
 
 const EXPECTED_EXPORTS = [
   'isJalaaliLeap',
@@ -66,50 +69,52 @@ const UT_LEAP_YEARS_1206_1498 = new Set([
   1474, 1478, 1482, 1486, 1490, 1494, 1498,
 ]);
 
-test('single-file module loading across CommonJS, ESM, browser globals, and AMD', async (t) => {
-  await t.test('CommonJS require exports all public functions and aliases', () => {
+test('build artifacts and module loading across dist/jalcal.{cjs,mjs,js,d.ts}', async (t) => {
+  await t.test('dist/ outputs are up to date with src/', () => {
+    const res = build({ check: true });
+    assert.equal(res.ok, true, `Out-of-date build artifacts: ${res.stale.join(', ')}`);
+    const dts = fs.readFileSync(jalcalDtsPath, 'utf8');
+    assert.ok(dts.includes('export function formatJalaali'));
+    assert.ok(dts.includes('export function jalaaliToJulian'));
+  });
+
+  await t.test('dist/jalcal.cjs CommonJS require and Node ESM interop export all 38 functions', async () => {
     for (const name of EXPECTED_EXPORTS) {
       assert.equal(typeof JalCal[name], 'function', `Missing CommonJS export: ${name}`);
     }
     assert.strictEqual(JalCal.isJalaliLeapYear, JalCal.isJalaaliLeap);
     assert.strictEqual(JalCal.isGregorianLeapYear, JalCal.isGregorianLeap);
     assert.deepEqual(JalCal.gregorianToJalaali(1996, 3, 20), [1375, 1, 1]);
-  });
 
-  await t.test('Native Node.js ESM import exposes default and named exports', async () => {
-    const esm = await import(pathToFileURL(jalcalPath).href);
+    const cjsAsEsm = await import(pathToFileURL(jalcalCjsPath).href);
     for (const name of EXPECTED_EXPORTS) {
-      assert.equal(typeof esm[name], 'function', `Missing ESM named export: ${name}`);
-      assert.equal(typeof esm.default[name], 'function', `Missing ESM default export: ${name}`);
+      assert.equal(typeof cjsAsEsm[name], 'function', `Missing dist/jalcal.cjs ESM named export: ${name}`);
+      assert.equal(typeof cjsAsEsm.default[name], 'function', `Missing dist/jalcal.cjs ESM default export: ${name}`);
     }
-    assert.deepEqual(esm.gregorianToJalaali(2025, 3, 20), [1403, 12, 30]);
-    assert.deepEqual(esm.jalaaliToGregorian(1375, 12, 30), [1997, 3, 20]);
-    assert.equal(esm.isJalaaliLeap(1375), true);
-    assert.equal(esm.isJalaliLeapYear(1403), true);
-    assert.equal(esm.isValidJalaaliDate(1375, 12, 30), true);
   });
 
-  await t.test('Native Node.js ESM import of jalcal.mjs exposes default, named exports, and exact core parity', async () => {
-    const marker = '// ---------- Exports ----------';
-    const jsIdx = jalcalSource.indexOf(marker);
-    const mjsIdx = jalcalMjsSource.indexOf(marker);
-    assert.ok(jsIdx > 0 && mjsIdx > 0);
-    assert.equal(
-      jalcalSource.slice(0, jsIdx + marker.length),
-      jalcalMjsSource.slice(0, mjsIdx + marker.length),
-      'jalcal.js and jalcal.mjs core implementation drifted'
-    );
-
+  await t.test('dist/jalcal.mjs native ESM import exposes default and named exports', async () => {
     const mjs = await import(pathToFileURL(jalcalMjsPath).href);
     for (const name of EXPECTED_EXPORTS) {
-      assert.equal(typeof mjs[name], 'function', `Missing jalcal.mjs named export: ${name}`);
-      assert.equal(typeof mjs.default[name], 'function', `Missing jalcal.mjs default export: ${name}`);
+      assert.equal(typeof mjs[name], 'function', `Missing dist/jalcal.mjs named export: ${name}`);
+      assert.equal(typeof mjs.default[name], 'function', `Missing dist/jalcal.mjs default export: ${name}`);
     }
     assert.deepEqual(mjs.gregorianToJalaali(1996, 3, 20), [1375, 1, 1]);
     assert.equal(mjs.formatJalaali(1404, 1, 1, 'dddd D MMMM YYYY', { locale: 'en' }), 'Friday 1 Farvardin 1404');
   });
 
-  await t.test('Browser global script loading exposes bare globals and globalThis.JalCal', () => {
+  await t.test('dist/jalcal.js works via CommonJS, Node ESM, Browser <script> globals, and AMD', async () => {
+    const umdCjs = require(jalcalPath);
+    for (const name of EXPECTED_EXPORTS) {
+      assert.equal(typeof umdCjs[name], 'function', `Missing dist/jalcal.js CJS export: ${name}`);
+    }
+
+    const umdEsm = await import(pathToFileURL(jalcalPath).href);
+    for (const name of EXPECTED_EXPORTS) {
+      assert.equal(typeof umdEsm[name], 'function', `Missing dist/jalcal.js ESM named export: ${name}`);
+      assert.equal(typeof umdEsm.default[name], 'function', `Missing dist/jalcal.js ESM default export: ${name}`);
+    }
+
     const ctx = { console };
     ctx.globalThis = ctx;
     vm.createContext(ctx);
@@ -124,17 +129,15 @@ test('single-file module loading across CommonJS, ESM, browser globals, and AMD'
     assert.deepEqual(Array.from(ctx.gregorianToJalaali(2025, 3, 21)), [1404, 1, 1]);
     assert.deepEqual(Array.from(ctx.JalCal.jalaaliToGregorian(1408, 12, 30)), [2030, 3, 20]);
     assert.equal(vm.runInContext('isJalaliLeapYear(1403) && isGregorianLeapYear(2024)', ctx), true);
-  });
 
-  await t.test('AMD define loading registers the full JalCal API', () => {
     let amdExport = null;
     function defineMock(factory) {
       amdExport = factory();
     }
     defineMock.amd = true;
-    const ctx = { define: defineMock, console };
-    vm.createContext(ctx);
-    vm.runInContext(jalcalSource, ctx);
+    const amdCtx = { define: defineMock, console };
+    vm.createContext(amdCtx);
+    vm.runInContext(jalcalSource, amdCtx);
 
     assert.ok(amdExport);
     for (const name of EXPECTED_EXPORTS) {
