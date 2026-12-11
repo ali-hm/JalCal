@@ -294,10 +294,10 @@ header('Exhaustive +/- 1,000-year round-trip, continuity, and weekday suite');
   console.log(`   Gregorian 1022..3072 (2,051 years): ${count} days verified.`);
 })();
 
-// ---------- 6. Full astronomical window boundaries (-61..3177 SH) ----------
-header('Full supported range boundaries (-61..3177 SH, 3,239 years)');
+// ---------- 6. Full 8,000-year hybrid range boundaries (-2621..5378 SH) ----------
+header('Full supported range boundaries (-2621..5378 SH, 8,000 years)');
 
-for (let jy = -61; jy <= 3177; jy++) {
+for (let jy = -2621; jy <= 5378; jy++) {
   const g1 = jalaaliToGregorian(jy, 1, 1);
   const j1 = gregorianToJalaali(g1[0], g1[1], g1[2]);
   if (!eqArr(j1, [jy, 1, 1])) {
@@ -311,7 +311,7 @@ for (let jy = -61; jy <= 3177; jy++) {
     assertEq(jEnd, [jy, 12, esfandDays], `Range Esfand-end round-trip ${jy}`);
   } else { PASS++; }
 
-  if (jy < 3177) {
+  if (jy < 5378) {
     const gNext = jalaaliToGregorian(jy + 1, 1, 1);
     const dJ = diffJalaaliDays(jy + 1, 1, 1, jy, 1, 1);
     const dG = diffGregorianDays(gNext[0], gNext[1], gNext[2], g1[0], g1[1], g1[2]);
@@ -351,8 +351,8 @@ assertEq(addJalaaliYears(1403, 12, 30, 5), [1408, 12, 30], 'addJalaaliYears +5 l
 assertEq(addGregorianYears(2024, 2, 29, 1), [2025, 2, 28], 'addGregorianYears +1 leap->common');
 assertEq(addGregorianYears(2024, 2, 29, 4), [2028, 2, 29], 'addGregorianYears +4 leap->leap');
 
-// Large-delta add*Days & diff*Days consistency (~1,000 years)
-for (const delta of [0, 1, -1, 365, -365, 366, -366, 10000, -10000, 365242, -365242]) {
+// Small, +/- 1,000-year, and multi-millennium (+/- 1,000,000 days) add*Days & diff*Days
+for (const delta of [0, 1, -1, 365, -365, 366, -366, 10000, -10000, 365242, -365242, 1000000, -1000000]) {
   const jMoved = addJalaaliDays(1404, 6, 1, delta);
   assertEq(diffJalaaliDays(jMoved[0], jMoved[1], jMoved[2], 1404, 6, 1), delta, `diffJalaaliDays(${delta})`);
   assertEq(addJalaaliDays(jMoved[0], jMoved[1], jMoved[2], -delta), [1404, 6, 1], `addJalaaliDays inverse(${delta})`);
@@ -424,8 +424,10 @@ assertEq(isValidJalaaliDate(1374, 12, 30), false, 'invalid J non-leap 1374-12-30
 assertEq(isValidJalaaliDate(1404, 6, 31), true, 'valid J 1404-06-31');
 assertEq(isValidJalaaliDate(1404, 7, 31), false, 'invalid J 1404-07-31');
 assertEq(isValidJalaaliDate(1404, 13, 1), false, 'invalid J month 13');
-assertEq(isValidJalaaliDate(-62, 1, 1), false, 'out-of-range J -62');
-assertEq(isValidJalaaliDate(3178, 1, 1), false, 'out-of-range J 3178');
+assertEq(isValidJalaaliDate(-62, 1, 1), true, 'valid J -62 in hybrid range');
+assertEq(isValidJalaaliDate(3178, 1, 1), true, 'valid J 3178 in hybrid range');
+assertEq(isValidJalaaliDate(-2622, 1, 1), false, 'out-of-range J -2622');
+assertEq(isValidJalaaliDate(5379, 1, 1), false, 'out-of-range J 5379');
 assertEq(isValidJalaaliDate(1404.5, 1, 1), false, 'non-integer J year');
 
 assertEq(isValidGregorianDate(2024, 2, 29), true, 'valid G 2024-02-29');
@@ -433,11 +435,21 @@ assertEq(isValidGregorianDate(2100, 2, 29), false, 'invalid G 2100-02-29');
 assertEq(isValidGregorianDate(2025, 4, 31), false, 'invalid G 2025-04-31');
 assertEq(isValidGregorianDate(2025, 0, 1), false, 'invalid G month 0');
 
-assertThrowsRange(() => isJalaaliLeap(-62), 'isJalaaliLeap(-62) throws RangeError');
-assertThrowsRange(() => isJalaaliLeap(3178), 'isJalaaliLeap(3178) throws RangeError');
-assertThrowsRange(() => jalaaliToGregorian(3178, 1, 1), 'jalaaliToGregorian(3178) throws RangeError');
+assertThrowsRange(() => isJalaaliLeap(-2622), 'isJalaaliLeap(-2622) throws RangeError');
+assertThrowsRange(() => isJalaaliLeap(5379), 'isJalaaliLeap(5379) throws RangeError');
+assertThrowsRange(() => jalaaliToGregorian(5379, 1, 1), 'jalaaliToGregorian(5379) throws RangeError');
 assertThrowsRange(() => jalaaliToGregorian(1404, 12, 30, { strict: true }), 'strict invalid Jalaali throws RangeError');
 assertThrowsRange(() => gregorianToJalaali(2025, 2, 29, { strict: true }), 'strict invalid Gregorian throws RangeError');
+
+// Astronomical mode, overrides, and Julian calendar checks
+assertEq(jalaaliToGregorian(1503, 1, 1, { mode: 'astronomical' }), [2124, 3, 20], 'astro mode 1503-01-01');
+assertEq(jalaaliToGregorian(1503, 1, 1, { nowruzOverrides: { 1503: 20 } }), [2124, 3, 20], 'nowruzOverrides 1503');
+assertEq(jalaaliToJulian(1, 1, 1), [622, 3, 19], 'jalaaliToJulian epoch');
+assertEq(julianToJalaali(622, 3, 19), [1, 1, 1], 'julianToJalaali epoch');
+assertEq(jalaaliToJulian(961, 7, 23), [1582, 10, 5], 'jalaaliToJulian 1582 reform');
+assertEq(isJulianLeap(1900), true, 'isJulianLeap(1900)');
+assertEq(isValidJulianDate(1900, 2, 29), true, 'isValidJulianDate(1900, 2, 29)');
+assertEq(jalaaliToJulian(...julianToJalaali(1900, 2, 29)), [1900, 2, 29], 'Julian 1900-02-29 round-trip');
 
 // Formatting, parsing, and JS Date adapters
 assertEq(formatJalaali(1404, 1, 5), '1404-01-05', 'formatJalaali default');

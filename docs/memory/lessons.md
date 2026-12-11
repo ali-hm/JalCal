@@ -6,9 +6,10 @@ Surprising or costly-to-rediscover findings verified from code, tests, and git h
 - **Finding**: Clamping Nowruz to March `20..21` breaks bijectivity after Gregorian non-leap century years (`2100`, `2200`, `2300`), where Nowruz can fall on March 22.
 - **Evidence**: Commit `f5fd3fb` and `marchDayOfNowruz(jy)` (`march` ranges `20..22` across `-61..3177` SH).
 
-## 2. Upper Boundary Guard in `gregorianToJalaali` (`jy = 3177` / `gy = 3799`)
-- **Finding**: Dates in early `3799` AD (e.g., `3177-12-29` = `3799-03-19`) have `jyCandidate = gy - 621 = 3178`, which is 1 above `J_MAX_YEAR = 3177`. Calling `marchDayOfNowruz(3178)` naively throws `RangeError` for valid `3177` dates.
-- **Solution**: In `gregorianToJalaali`, `gm < 3` jumps straight to `jy = gy - 622`, and for `gm >= 3` when `jyCandidate === J_MAX_YEAR + 1`, `nwdCurr` is derived from `J_MAX_YEAR` (`3177`) directly so `<= 3799-03-19` converts to `3177` while `>= 3799-03-20` throws `RangeError`.
+## 2. Upper Boundary Guard in `gregorianToJalaali` (`jy = J_MAX_YEAR` = `5378`)
+- **Finding**: Dates in early `6000` AD (before Nowruz `5379`) have `jyCandidate = gy - 621 = 5379 = J_MAX_YEAR + 1`. Calling `marchDayOfNowruz(5379)` naively throws `RangeError` for valid `5378` dates.
+- **Solution**: In `gregorianToJalaali`, `gm < 3` jumps straight to `jy = gy - 622`, and for `gm >= 3` when `jyCandidate === J_MAX_YEAR + 1`, `nwdCurr` is derived from `J_MAX_YEAR` (`5378`) directly so dates before Nowruz `5379` convert to `5378`, while dates on/after Nowruz `5379` throw `RangeError`.
+- **Julian boundary note**: Around `-2000` AD, the Julian calendar lags proleptic Gregorian by 17 days (so Julian `-2000-01-01` maps to Gregorian `-2001-12-15` = `-2622` SH, 1 year before `J_MIN_YEAR = -2621`).
 
 ## 3. Node.js Native ESM Named Exports & `jalcal.js` / `jalcal.mjs` Parity
 - **Finding**: Node.js native `import { ... } from './jalcal.js'` uses `cjs-module-lexer`, which only detects named exports when `module.exports = { ... }` is assigned a direct object literal with static property keys (avoid dynamic loops or computed keys on `module.exports`).

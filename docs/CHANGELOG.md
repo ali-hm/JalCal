@@ -5,6 +5,8 @@ All notable changes to JalCal are documented in this file using calendar-based m
 ## [2026-12]
 
 ### Added
+- Extended supported Jalali range from `-61..3177` SH to **8,000 years (`-2621..+5378` SH / `-2000..+5999` AD)** via a cached **Meeus (Ch. 27) + Espenak/Meeus ΔT + apparent solar noon at 52.5°E** vernal-equinox solver (`mode: 'hybrid' | 'astronomical'`), plus `nowruzOverrides` for custom or future official calendar announcements.
+- Added direct O(1), JDN-free historical Julian calendar APIs (`jalaaliToJulian`, `julianToJalaali`, `isJulianLeap`, `daysInJulianMonth`, `isValidJulianDate`) for accurate pre-1582 conversions.
 - Single-file universal module and script support in `jalcal.js` (CommonJS `require`, Node.js native ESM `import` named/default exports, AMD `define`, and browser/global `<script>` bare globals + `globalThis.JalCal`), plus native ESM entry `jalcal.mjs` (for `<script type="module">` and ESM environments), TypeScript declarations `jalcal.d.ts`, and zero-dependency `package.json`.
 - Added `formatJalaali` and `formatGregorian` with single-pass pattern token formatting (`YYYY`, `YY`, `MMMM`, `MMM`, `MM`, `M`, `DDDD`, `DDD`, `DD`, `D`, `dddd`, `ddd`, `d`, `WW`, `W`, `[escaped]`), `fa`/`en` locales, and optional `persianDigits` / `weekStart`.
 - Added `parseJalaali` (supports ASCII, Persian `۰-۹`, and Arabic-Indic `٠-٩` digits with `-`, `/`, `.` separators and optional `{ strict: true }`) and JS `Date` adapters `fromDate` / `toDate`.

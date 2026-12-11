@@ -7,9 +7,10 @@ By avoiding the JDN bridge and `Date` timezone shifts, JalCal sidesteps common o
 ---
 
 ## ✨ Features
-- ✅ **Direct O(1)** Gregorian ⇄ Jalali conversion (no JDN, zero hot-path allocations)
-- 🔭 Aligned with the **University of Tehran Institute of Geophysics** (`calendar.ut.ac.ir`) official `1206..1498` SH leap table, **`time.ir`**, and **Borkowski (1996)** across `-61..3177` SH
-- 🧪 Tested across **2,051 years** (`400..2450` SH / `1022..3072` AD — ±1,000 years past and future) plus all `107,016` days of `1206..1498` SH against Unicode ICU
+- ✅ **Direct O(1)** Gregorian ⇄ Jalali & Julian conversion (no JDN, zero hot-path allocations)
+- 🔭 **8,000-year Hybrid Astronomical Engine** (`-2621..+5378` SH / `-2000..+5999` AD): aligned with the **University of Tehran Institute of Geophysics** (`calendar.ut.ac.ir`) official `1206..1498` SH leap table, **`time.ir`**, and **Borkowski (1996)** across `-61..3177` SH, extended by **Jean Meeus (Ch. 27) + Espenak/Meeus ΔT** equinox solver with optional `mode: 'astronomical'` and `nowruzOverrides`
+- 🏛️ **Historical Julian calendar** (`jalaaliToJulian` / `julianToJalaali`) for accurate pre-1582 historical dates
+- 🧪 Tested across **8,000 years** (`-2621..5378` SH), exhaustive **2,051 years** (`400..2450` SH / `1022..3072` AD — ±1,000 years past and future), plus all `107,016` days of `1206..1498` SH against Unicode ICU
 - 📦 **Universal distribution**: single-file [jalcal.js](jalcal.js) (`<script>` globals, `window.JalCal`, CommonJS `require`, Node.js ESM `import`, AMD `define`) + native browser/Node ESM [jalcal.mjs](jalcal.mjs) + TypeScript [jalcal.d.ts](jalcal.d.ts)
 - 🗓️ Built-in **formatting** (`formatJalaali` / `formatGregorian` in Persian & English, optional Persian digits), **parsing** (`parseJalaali`), **`Date` adapters** (`fromDate` / `toDate`), and optional `{ strict: true }` validation
 - 🧩 Zero runtime or build dependencies
@@ -95,10 +96,21 @@ toDate(1403, 12, 30, true); // => 2025-03-20T00:00:00.000Z
 ### Conversion
 
 #### `gregorianToJalaali(gy, gm, gd, options?)`
-Converts a Gregorian date (`gm` in `1..12`, `gd` in `1..31`) to `[jy, jm, jd]`. Pass `{ strict: true }` to throw `RangeError` on invalid Gregorian month/day inputs.
+Converts a Gregorian date (`gm` in `1..12`, `gd` in `1..31`) to `[jy, jm, jd]`.
 
 #### `jalaaliToGregorian(jy, jm, jd, options?)`
-Converts a Jalali date (`jy` in `-61..3177`, `jm` in `1..12`, `jd` in `1..31`) to `[gy, gm, gd]`. Pass `{ strict: true }` to throw `RangeError` on invalid Jalali month/day inputs.
+Converts a Jalali date (`jy` in `-2621..5378`, `jm` in `1..12`, `jd` in `1..31`) to `[gy, gm, gd]`.
+
+`options` for conversion functions:
+- `strict?: boolean` — Throw `RangeError` on invalid month/day inputs.
+- `mode?: 'hybrid' | 'astronomical'` — `'hybrid'` (default) uses the O(1) UT/Borkowski core for `-61..3177` SH and the Meeus Ch. 27 + ΔT Tehran apparent-solar-noon solver outside it; `'astronomical'` uses the Meeus solver for all years.
+- `nowruzOverrides?: Record<number, number>` — Map of `{ [jy]: marchDay }` to override Nowruz (e.g., future official decrees past `1498` SH) and automatically adjust adjacent leap years.
+
+### Historical Julian Calendar (Pre-1582 Dates)
+
+- `jalaaliToJulian(jy, jm, jd, options?)` — Converts a Jalali date directly to historical Julian `[year, month, day]` (e.g., `1-01-01` SH → `622-03-19` Julian).
+- `julianToJalaali(y, m, d, options?)` — Converts a Julian date directly to `[jy, jm, jd]` (e.g., `1582-10-05` Julian → `961-07-23` SH).
+- `isJulianLeap(y)`, `daysInJulianMonth(y, m)`, `isValidJulianDate(y, m, d)` — Julian leap-year (`y % 4 === 0`), month length, and validation helpers.
 
 ### Formatting, Parsing, & `Date` Adapters
 
@@ -152,8 +164,9 @@ See [docs/ALGORITHM.md](docs/ALGORITHM.md) for the full mathematical specificati
 
 ## Limitations & Notes
 
-- **Supported Jalali range**: **`-61..3177` SH** (`560-03-20` to `3799-03-19` Gregorian). Out-of-range or non-integer Jalali years throw `RangeError`. Use `isValidJalaaliDate`, `isValidGregorianDate`, or `{ strict: true }` when validating untrusted month/day inputs.
-- **Astronomical certainty**: Matches the official University of Tehran table across all of `1206..1498` SH. Beyond `1498` SH, `1503` SH (`2124` AD) has a vernal equinox within a fraction of a minute of Tehran noon, so long-range astronomical predictions remain subject to future official announcements.
+- **Supported Jalali range**: **`-2621..+5378` SH** (`-2000..+5999` AD, 8,000 years). Out-of-range or non-integer Jalali years throw `RangeError`. Use `isValidJalaaliDate`, `isValidGregorianDate`, `isValidJulianDate`, or `{ strict: true }` when validating untrusted month/day inputs.
+- **Astronomical certainty**: Matches the official University of Tehran table across all of `1206..1498` SH. Beyond `1498` SH, `1503` SH (`2124` AD) and deep-antiquity / far-future boundary years where the vernal equinox falls near Tehran noon remain sensitive to long-term Earth rotation (`ΔT`); use `mode: 'astronomical'` or `nowruzOverrides` when needed.
+- **Pre-1582 dates**: `gregorianToJalaali` / `jalaaliToGregorian` use proleptic Gregorian (ISO 8601); use `jalaaliToJulian` / `julianToJalaali` for historical Julian dates before `1582-10-15`.
 - **Time zones**: Core date tuple conversions operate on pure calendar dates; use `fromDate(date, utc)` / `toDate(..., utc)` when bridging JS `Date` instances.
 
 ---

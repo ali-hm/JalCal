@@ -52,29 +52,30 @@ All **71 leap years** in the University of Tehran table (with **5-year leap tran
 
 ---
 
-## 5. Mathematical Specification (`jalcal.js`)
+## 5. Mathematical Specification (`jalcal.js` / `jalcal.mjs`)
 
-### 5.1 Year Metadata (`jalaaliLeapCount(jy)` & `isJalaaliLeap(jy)`)
+### 5.1 Hybrid 8,000-Year Engine (`-2621..+5378` SH)
 
-Supported range: `jy ∈ [-61, 3177]`. Break table and precomputed cumulative leap counts:
+JalCal combines a fast integer core for `-61..3177` SH with a cached astronomical equinox solver outside that window (or for all years when `mode: 'astronomical'` is passed), plus optional `nowruzOverrides`:
+
+1. **Borkowski Fast-Path (`-61..3177` SH, `560..3799` AD)**:
+   Break table and precomputed cumulative leap counts:
 
 ```js
 J_BREAKS      = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178]
 J_BREAK_LEAPJ = [-14, 3, 10,  49, 104, 167, 184, 199,  270,  287,  294,  397,  500,  509,  532,  549,  564,  581,  596,  771]
 ```
 
-0. **Modern Fast-Path (`1210..1634` SH / `1831..2255` AD)**: Since `J_BREAKS` has no break between `1210` and `1635` (`baseLeapJ = 294`), calls in `1210..1634` skip the break-table scan completely and compute `leapJ` and `isLeap` directly in scalar arithmetic with zero object allocation.
-1. Corresponding base Gregorian year: `gy = jy + 621`.
-2. For years outside `1210..1634`, locate the active break interval `[J_BREAKS[i-1], J_BREAKS[i])` using precomputed `J_BREAK_LEAPJ[i-1]` (no divisions inside the scan loop).
-3. For remainder `n = jy - jp` inside the active break segment:
-   $$\text{leapJ} \mathrel{+}= 8 \left\lfloor \frac{n}{33} \right\rfloor_{\text{trunc}} + \left\lfloor \frac{(n \bmod 33) + 3}{4} \right\rfloor_{\text{trunc}}$$
-   with `+1` adjustment when `(jump % 33) === 4 && (jump - n) === 4`.
-4. Gregorian leap years offset:
-   $$\text{leapG} = \left\lfloor \frac{gy}{4} \right\rfloor_{\text{trunc}} - \left\lfloor \frac{3(\lfloor gy / 100 \rfloor_{\text{trunc}} + 1)}{4} \right\rfloor_{\text{trunc}} - 150$$
-5. Day of March for `1 Farvardin` (`marchDayOfNowruz`):
-   $$\text{march} = 20 + \text{leapJ} - \text{leapG}$$
-   (Ranges across `20..22` over `-61..3177`, accounting for non-leap Gregorian century years such as `2100`, `2200`, `2300`.)
-6. Leap status of `jy`: if `jump - n < 6`, align `n = n - jump + trunc((jump + 4) / 33) * 33`; then `leap = (((n + 1) % 33) - 1) % 4` (with `-1 → 4`), and `isLeap = (leap === 0)`.
+   - **Modern shortcut (`1210..1634` SH / `1831..2255` AD)**: Since `J_BREAKS` has no break between `1210` and `1635` (`baseLeapJ = 294`), calls in `1210..1634` skip the break-table scan completely and compute `leapJ` and `isLeap` directly in scalar arithmetic with zero object allocation.
+   - Outside `1210..1634`, locate `[J_BREAKS[i-1], J_BREAKS[i])` using precomputed `J_BREAK_LEAPJ[i-1]`, compute `leapG`, and derive `march = 20 + leapJ - leapG`.
+
+2. **Astronomical Vernal Equinox Solver (`-2621..-62` & `3178..5378` SH, or `mode: 'astronomical'`)**:
+   - **Equinox time (TT)**: Jean Meeus, *Astronomical Algorithms* (Ch. 27, Tables 27.A for `gy < 1000` and 27.B for `gy >= 1000` + 24 periodic terms).
+   - **Earth rotation ($\Delta T = \text{TT} - \text{UT}$)**: Espenak & Meeus (2006) piecewise polynomial approximation across `-2000..+6000` AD.
+   - **Apparent solar noon at Tehran meridian (`52.5°E`)**: At true vernal equinox ($\lambda_\odot = 0^\circ$, apparent RA $= 0$), the Equation of Time equals the signed mean solar longitude $L_0 / 360$ days, so:
+     $$\text{march} = \left\lfloor d_{\text{UT}} + \frac{52.5^\circ + L_0}{360^\circ} - d_{\text{Mar 0}} + 0.5 \right\rfloor$$
+   - Results are cached per Gregorian year in `ASTRO_NOWRUZ_CACHE` (`Map`) for O(1) repeat access, and match all 293 years of UT `1206..1498` SH with zero differences.
+   - Leap status for any non-Borkowski / overridden year is derived directly from consecutive Nowruz gaps: `nowruzAbs(jy + 1) - nowruzAbs(jy) === 366`.
 
 ### 5.2 Direct Conversions (No JDN)
 
@@ -90,7 +91,10 @@ J_BREAK_LEAPJ = [-14, 3, 10,  49, 104, 167, 184, 199,  270,  287,  294,  397,  5
   - Otherwise, compute `gDOY` via static cumulative month offsets `G_MONTH_OFFSETS` + leap adjustment and compare against `gregorianNewYearDayOfYear(gy - 621, gy) = (isGregorianLeap(gy) ? 60 : 59) + march(gy - 621)`:
     - If `gDOY >= nwdCurr`: `jy = gy - 621`, `jDOY = gDOY - nwdCurr + 1`.
     - Otherwise: `jy = gy - 622`, `jDOY = (prevGYearLen - nwdPrev + 1) + gDOY`.
-  - (At the upper boundary `gy - 621 === 3178`, `nwdCurr` is derived directly from `3177` without querying `3178` so all days through `3177-12-29` = `3799-03-19` convert cleanly.)
+  - (At the upper boundary `gy - 621 === 5379`, `nwdCurr` is derived directly from `5378` without querying `5379` so all days through `5378-12-29/30` convert cleanly.)
+
+- **Historical Julian Calendar (`jalaaliToJulian` / `julianToJalaali`)**:
+  - Uses direct cumulative day counts `julianDaysBeforeYear(y) = 365(y - 1) + Math.floor((y - 1) / 4) - 2` (with Julian leap rule `y % 4 === 0`), anchored so proleptic Gregorian `1582-10-15` equals Julian `1582-10-05` and `1-01-01` SH (`622-03-22` Gregorian) equals `622-03-19` Julian, with no JDN bridge.
 
 ### 5.3 Day Counts, Arithmetic, Weekday, and Week-of-Year
 
@@ -109,4 +113,4 @@ J_BREAK_LEAPJ = [-14, 3, 10,  49, 104, 167, 184, 199,  270,  287,  294,  397,  5
 - **±1,000-Year Exhaustive Suite**:
   - Jalali **`400..2450` SH** (`2,051` years, `749,112` days): round-trip `J → G → J`, consecutive-day continuity (`addGregorianDays` / `diffGregorianDays`), and Nowruz-to-Nowruz lengths.
   - Gregorian **`1022..3072` AD** (`2,051` years, `749,113` days): round-trip `G → J → G` and weekday verification against `Date.UTC`.
-- **Full Supported Range (`-61..3177` SH)**: All `3,239` years verified for Nowruz/Esfand-end round-trips and year-length invariants.
+- **Full 8,000-Year Hybrid & Astronomical Range (`-2621..+5378` SH / `-2000..+5999` AD)**: All `8,000` years verified for Nowruz/Esfand-end round-trips, seam continuity at `-61` and `3177`, and year-length invariants in both hybrid and astronomical modes, plus historical Julian round-trips across `-1999..1582`.

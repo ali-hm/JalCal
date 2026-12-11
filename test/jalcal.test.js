@@ -18,8 +18,10 @@ const EXPECTED_EXPORTS = [
   'isJalaliLeapYear',
   'isGregorianLeap',
   'isGregorianLeapYear',
+  'isJulianLeap',
   'daysInJalaaliMonth',
   'daysInGregorianMonth',
+  'daysInJulianMonth',
   'jalaaliDayOfYear',
   'gregorianDayOfYear',
   'gregorianMonthDaysOf',
@@ -27,6 +29,8 @@ const EXPECTED_EXPORTS = [
   'gregorianNewYearDayOfYear',
   'jalaaliToGregorian',
   'gregorianToJalaali',
+  'jalaaliToJulian',
+  'julianToJalaali',
   'gregorianWeekday',
   'jalaaliWeekday',
   'getWeekOfYear',
@@ -42,6 +46,7 @@ const EXPECTED_EXPORTS = [
   'diffGregorianDays',
   'isValidJalaaliDate',
   'isValidGregorianDate',
+  'isValidJulianDate',
   'formatJalaali',
   'formatGregorian',
   'parseJalaali',
@@ -289,13 +294,25 @@ test('Exhaustive +/- 1,000-year round-trip, continuity, and weekday checks (J 40
   assert.equal(countG, 749113);
 });
 
-test('Full astronomical range boundaries (-61..3177 SH) and RangeError guards', () => {
+test('Full 8,000-year hybrid range (-2621..5378 SH), seams, and RangeError guards', () => {
   assert.deepEqual(JalCal.jalaaliToGregorian(-61, 1, 1), [560, 3, 20]);
   assert.deepEqual(JalCal.gregorianToJalaali(560, 3, 20), [-61, 1, 1]);
   assert.deepEqual(JalCal.jalaaliToGregorian(3177, 12, 29), [3799, 3, 19]);
   assert.deepEqual(JalCal.gregorianToJalaali(3799, 3, 19), [3177, 12, 29]);
 
-  for (let jy = -61; jy <= 3177; jy++) {
+  // Borkowski / astronomical seam continuity (-62 -> -61 -> -60 and 3176 -> 3177 -> 3178 -> 3179)
+  for (const jy of [-62, -61, -60, 3176, 3177, 3178, 3179]) {
+    const end = [jy, 12, JalCal.daysInJalaaliMonth(jy, 12)];
+    const next = JalCal.addJalaaliDays(...end, 1);
+    assert.deepEqual(next, [jy + 1, 1, 1]);
+    const gEnd = JalCal.jalaaliToGregorian(...end);
+    const gNext = JalCal.jalaaliToGregorian(...next);
+    assert.deepEqual(JalCal.addGregorianDays(...gEnd, 1), gNext);
+    assert.deepEqual(JalCal.gregorianToJalaali(...gEnd), end);
+    assert.deepEqual(JalCal.gregorianToJalaali(...gNext), next);
+  }
+
+  for (let jy = -2621; jy <= 5378; jy++) {
     const g1 = JalCal.jalaaliToGregorian(jy, 1, 1);
     assert.deepEqual(JalCal.gregorianToJalaali(...g1), [jy, 1, 1]);
 
@@ -303,7 +320,7 @@ test('Full astronomical range boundaries (-61..3177 SH) and RangeError guards', 
     const gEnd = JalCal.jalaaliToGregorian(jy, 12, esfand);
     assert.deepEqual(JalCal.gregorianToJalaali(...gEnd), [jy, 12, esfand]);
 
-    if (jy < 3177) {
+    if (jy < 5378) {
       const gNext = JalCal.jalaaliToGregorian(jy + 1, 1, 1);
       const expLen = JalCal.isJalaaliLeap(jy) ? 366 : 365;
       assert.equal(JalCal.diffJalaaliDays(jy + 1, 1, 1, jy, 1, 1), expLen);
@@ -311,13 +328,16 @@ test('Full astronomical range boundaries (-61..3177 SH) and RangeError guards', 
     }
   }
 
-  assert.throws(() => JalCal.isJalaaliLeap(-62), RangeError);
-  assert.throws(() => JalCal.isJalaaliLeap(3178), RangeError);
+  const gMin = JalCal.jalaaliToGregorian(-2621, 1, 1);
+  const gMaxEnd = JalCal.jalaaliToGregorian(5378, 12, JalCal.daysInJalaaliMonth(5378, 12));
+  assert.throws(() => JalCal.isJalaaliLeap(-2622), RangeError);
+  assert.throws(() => JalCal.isJalaaliLeap(5379), RangeError);
   assert.throws(() => JalCal.isJalaaliLeap(1404.5), RangeError);
-  assert.throws(() => JalCal.jalaaliToGregorian(3178, 1, 1), RangeError);
-  assert.throws(() => JalCal.gregorianToJalaali(560, 3, 19), RangeError);
-  assert.throws(() => JalCal.gregorianToJalaali(3799, 3, 20), RangeError);
-  assert.throws(() => JalCal.addJalaaliDays(3177, 12, 29, 1), RangeError);
+  assert.throws(() => JalCal.jalaaliToGregorian(5379, 1, 1), RangeError);
+  assert.throws(() => JalCal.gregorianToJalaali(...JalCal.addGregorianDays(...gMin, -1)), RangeError);
+  assert.throws(() => JalCal.gregorianToJalaali(...JalCal.addGregorianDays(...gMaxEnd, 1)), RangeError);
+  assert.throws(() => JalCal.addJalaaliDays(5378, 12, JalCal.daysInJalaaliMonth(5378, 12), 1), RangeError);
+  assert.throws(() => JalCal.addJalaaliDays(-2621, 1, 1, -1), RangeError);
 });
 
 test('Arithmetic helpers (add*, diff*), weekOfYear, and validation helpers', () => {
@@ -344,8 +364,8 @@ test('Arithmetic helpers (add*, diff*), weekOfYear, and validation helpers', () 
   assert.deepEqual(JalCal.addGregorianYears(2024, 2, 29, 1), [2025, 2, 28]);
   assert.deepEqual(JalCal.addGregorianYears(2024, 2, 29, 4), [2028, 2, 29]);
 
-  // Small & large (+/- 1,000 years) day additions and diffs
-  for (const delta of [0, 1, -1, 365, -365, 366, -366, 10000, -10000, 365242, -365242]) {
+  // Small, +/- 1,000-year, and multi-millennium (+/- 1,000,000 days) day additions and diffs
+  for (const delta of [0, 1, -1, 365, -365, 366, -366, 10000, -10000, 365242, -365242, 1000000, -1000000]) {
     const jMoved = JalCal.addJalaaliDays(1404, 6, 1, delta);
     assert.equal(JalCal.diffJalaaliDays(...jMoved, 1404, 6, 1), delta);
     assert.deepEqual(JalCal.addJalaaliDays(...jMoved, -delta), [1404, 6, 1]);
@@ -395,8 +415,10 @@ test('Arithmetic helpers (add*, diff*), weekOfYear, and validation helpers', () 
   assert.equal(JalCal.isValidJalaaliDate(1374, 12, 30), false);
   assert.equal(JalCal.isValidJalaaliDate(1404, 6, 31), true);
   assert.equal(JalCal.isValidJalaaliDate(1404, 7, 31), false);
-  assert.equal(JalCal.isValidJalaaliDate(-62, 1, 1), false);
-  assert.equal(JalCal.isValidJalaaliDate(3178, 1, 1), false);
+  assert.equal(JalCal.isValidJalaaliDate(-62, 1, 1), true);
+  assert.equal(JalCal.isValidJalaaliDate(3178, 1, 1), true);
+  assert.equal(JalCal.isValidJalaaliDate(-2622, 1, 1), false);
+  assert.equal(JalCal.isValidJalaaliDate(5379, 1, 1), false);
   assert.equal(JalCal.isValidGregorianDate(2024, 2, 29), true);
   assert.equal(JalCal.isValidGregorianDate(2100, 2, 29), false);
   assert.equal(JalCal.isValidGregorianDate(2025, 4, 31), false);
@@ -484,4 +506,66 @@ test('parseJalaali and JS Date adapters (fromDate, toDate)', () => {
   assert.throws(() => JalCal.fromDate(new Date('invalid')), TypeError);
   assert.throws(() => JalCal.fromDate('2025-03-21'), TypeError);
   assert.throws(() => JalCal.toDate(1404, 12, 30, true, { strict: true }), RangeError);
+});
+
+test('Astronomical mode, nowruzOverrides, and historical Julian calendar support', () => {
+  const astro = { mode: 'astronomical' };
+
+  // Astronomical mode matches all 293 years of UT 1206..1498 SH
+  for (let jy = 1206; jy <= 1498; jy++) {
+    assert.equal(JalCal.isJalaaliLeap(jy, astro), UT_LEAP_YEARS_1206_1498.has(jy), `Astro UT leap mismatch at ${jy}`);
+  }
+
+  // Knife-edge equinoxes 1503 SH (2124-03-20) and 1602 SH (2223-03-21) match ICU in astronomical mode
+  assert.deepEqual(JalCal.jalaaliToGregorian(1503, 1, 1, astro), [2124, 3, 20]);
+  assert.deepEqual(JalCal.jalaaliToGregorian(1602, 1, 1, astro), [2223, 3, 21]);
+
+  // Full 8,000-year invariant in astronomical mode + extreme round-trips
+  for (let jy = -2621; jy <= 5378; jy++) {
+    const g1 = JalCal.jalaaliToGregorian(jy, 1, 1, astro);
+    assert.deepEqual(JalCal.gregorianToJalaali(...g1, astro), [jy, 1, 1]);
+    if (jy < 5378) {
+      const gNext = JalCal.jalaaliToGregorian(jy + 1, 1, 1, astro);
+      const len = JalCal.diffGregorianDays(...gNext, ...g1);
+      assert.equal(len, JalCal.isJalaaliLeap(jy, astro) ? 366 : 365);
+    }
+  }
+  for (const jy of [-2621, -1000, 1, 1503, 4000, 5378]) {
+    const esfand = JalCal.daysInJalaaliMonth(jy, 12, astro);
+    const gEnd = JalCal.jalaaliToGregorian(jy, 12, esfand, astro);
+    assert.deepEqual(JalCal.gregorianToJalaali(...gEnd, astro), [jy, 12, esfand]);
+  }
+
+  // nowruzOverrides shifts Nowruz and adjusts adjacent year leap status consistently
+  const ov = { nowruzOverrides: { 1503: 20 } };
+  assert.deepEqual(JalCal.jalaaliToGregorian(1503, 1, 1, ov), [2124, 3, 20]);
+  assert.equal(JalCal.isJalaaliLeap(1502, ov), false);
+  assert.equal(JalCal.isJalaaliLeap(1503, ov), true);
+  assert.deepEqual(JalCal.gregorianToJalaali(2124, 3, 19, ov), [1502, 12, 29]);
+  assert.deepEqual(JalCal.gregorianToJalaali(2124, 3, 20, ov), [1503, 1, 1]);
+  assert.deepEqual(JalCal.gregorianToJalaali(...JalCal.jalaaliToGregorian(1503, 12, 30, ov), ov), [1503, 12, 30]);
+
+  // Historical Julian calendar conversions (no JDN)
+  assert.deepEqual(JalCal.jalaaliToJulian(1, 1, 1), [622, 3, 19]);
+  assert.deepEqual(JalCal.julianToJalaali(622, 3, 19), [1, 1, 1]);
+  assert.deepEqual(JalCal.gregorianToJalaali(1582, 10, 15), [961, 7, 23]);
+  assert.deepEqual(JalCal.jalaaliToJulian(961, 7, 23), [1582, 10, 5]);
+  assert.deepEqual(JalCal.julianToJalaali(1582, 10, 5), [961, 7, 23]);
+
+  assert.equal(JalCal.isJulianLeap(1900), true);
+  assert.equal(JalCal.daysInJulianMonth(1900, 2), 29);
+  assert.equal(JalCal.isValidJulianDate(1900, 2, 29), true);
+  assert.equal(JalCal.isValidJulianDate(1901, 2, 29), false);
+  assert.throws(() => JalCal.julianToJalaali(1901, 2, 29, { strict: true }), RangeError);
+  assert.deepEqual(JalCal.jalaaliToJulian(...JalCal.julianToJalaali(1900, 2, 29)), [1900, 2, 29]);
+
+  // Pre-1582 Julian round-trips across -1999..1582 (inside -2621..5378 SH)
+  for (let y = -1999; y <= 1582; y += 7) {
+    const samples = [[y, 1, 1], [y, 3, 25], [y, 12, 31]];
+    if (JalCal.isJulianLeap(y)) samples.push([y, 2, 29]);
+    for (const jul of samples) {
+      const j = JalCal.julianToJalaali(...jul);
+      assert.deepEqual(JalCal.jalaaliToJulian(...j), jul);
+    }
+  }
 });

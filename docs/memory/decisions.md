@@ -7,10 +7,15 @@ Decisions recorded here are backed by observable code, documentation, or git his
 - **Evidence**: `jalcal.js` / `jalcal.mjs` header and implementation; `docs/ALGORITHM.md`; `README.md`.
 - **Rationale**: Avoids JDN epoch/rounding edge cases and JS `Date` timezone/midnight shifts.
 
-## D2. UT-Aligned Borkowski (1996) O(1) Astronomical Engine (`-61..3177` SH)
-- **Decision**: Use Borkowski's 20-entry astronomical break table (`J_BREAKS` + precomputed `J_BREAK_LEAPJ`) with scalar zero-allocation helpers (`jalaaliLeapCount`, `isJalaaliLeap`) and a loop-free fast-path for `1210..1634` SH (`-61..3177` SH supported, throwing `RangeError` outside range).
+## D2. Hybrid 8,000-Year Astronomical Engine (`-2621..+5378` SH)
+- **Decision**: Combine the O(1) UT-aligned Borkowski (1996) core (`J_BREAKS` / `J_BREAK_LEAPJ` with `1210..1634` SH fast-path for `-61..3177` SH) with a cached **Jean Meeus (Ch. 27) + Espenak/Meeus ΔT + apparent solar noon at 52.5°E** vernal-equinox solver for `-2621..-62` and `3178..5378` SH (or all years under `mode: 'astronomical'`), plus `nowruzOverrides`.
 - **Evidence**: `jalcal.js`, `jalcal.mjs`, `docs/ALGORITHM.md`, `test/jalcal.test.js`, `test2.js`.
-- **Rationale**: Matches the official University of Tehran `1206..1498` SH leap table and Unicode ICU (`107,016` days) with 0 discrepancies in `O(1)` time.
+- **Rationale**: Keeps `1206..1498` SH 100% locked to the official University of Tehran table at O(1) speed while extending accurate conversions across 8,000 years (`-2000..+5999` AD) with zero dependencies and zero JDN.
+
+## D8. Direct O(1) Historical Julian Calendar Support (Pre-1582)
+- **Decision**: Add `jalaaliToJulian`, `julianToJalaali`, `isJulianLeap`, `daysInJulianMonth`, and `isValidJulianDate` anchored to `1582-10-15` Gregorian === `1582-10-05` Julian (`1-01-01` SH === `622-03-19` Julian) without using JDN.
+- **Evidence**: `jalcal.js`, `jalcal.mjs`, `jalcal.d.ts`, `test/jalcal.test.js`, `README.md`.
+- **Rationale**: Historical pre-1582 primary sources use the Julian rather than proleptic Gregorian calendar.
 
 ## D3. Unclamped March Day Calculation & Non-Leap Century Tracking
 - **Decision**: Compute `march = 20 + jalaaliLeapCount(jy) - leapG` without clamping to `{20, 21}` (ranges `20..22` across `-61..3177` SH).
